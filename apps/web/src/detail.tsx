@@ -1,0 +1,210 @@
+import { useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
+import { Paperclip, MapPin } from "lucide-react";
+import { api, date, labels, post, type User, type Detail } from "./api";
+const next: Record<string, string[]> = {
+  SUBMITTED: ["RECEIVED"],
+  RECEIVED: ["REVIEW"],
+  REVIEW: ["WAITING", "ANSWERED"],
+  ANSWERED: ["CLOSED"],
+  CLOSED: ["REVIEW"],
+};
+function ProgressForm({
+  info,
+  user,
+  refresh,
+}: {
+  info: Detail;
+  user: User;
+  refresh: () => Promise<void>;
+}) {
+  const allowed =
+    user.role === "OFFICER"
+      ? (next[info.status] ?? [])
+      : user.role === "REPORTER" && info.status === "WAITING"
+        ? ["REVIEW"]
+        : [];
+  const [note, setNote] = useState("");
+  const change = useMutation({
+    mutationFn: (status: string) =>
+      post("/ho-so/" + info.id + "/trang-thai", {
+        status,
+        message: note,
+        version: info.version,
+      }),
+    onSuccess: async () => {
+      setNote("");
+      await refresh();
+    },
+  });
+  if (!allowed.length) return null;
+  return (
+    <form
+      className="panel form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        change.mutate(String(new FormData(e.currentTarget).get("status")));
+      }}
+    >
+      <h2>
+        {user.role === "REPORTER" ? "Bổ sung thông tin" : "Cập nhật tiến độ"}
+      </h2>
+      <label>
+        Chuyển đến
+        <select name="status" key={allowed.join()}>
+          {allowed.map((s) => (
+            <option key={s} value={s}>
+              {labels[s]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {user.role === "OFFICER"
+          ? "Nội dung phản hồi được chia sẻ"
+          : "Nội dung bổ sung dành cho cán bộ"}
+        <textarea
+          required
+          maxLength={2000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      <button disabled={change.isPending}>Lưu cập nhật</button>
+      {change.error && (
+        <p role="alert">
+          {change.error.message}{" "}
+          <button type="button" className="link" onClick={refresh}>
+            Tải lại
+          </button>
+        </p>
+      )}
+    </form>
+  );
+}
+function Files({
+  info,
+  user,
+  refresh,
+}: {
+  info: Detail;
+  user: User;
+  refresh: () => Promise<void>;
+}) {
+  const upload = useMutation({
+    mutationFn: (form: FormData) =>
+      api("/ho-so/" + info.id + "/tep", { method: "POST", body: form }),
+    onSuccess: refresh,
+  });
+  const share = useMutation({
+    mutationFn: ({ id, value }: { id: string; value: boolean }) =>
+      api("/tep/" + id + "/chia-se?shared=" + value, { method: "PUT" }),
+    onSuccess: refresh,
+  });
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    upload.mutate(new FormData(form), { onSuccess: () => form.reset() });
+  }
+  return (
+    <section className="panel">
+      <h2>
+        <Paperclip size={20} /> Tư liệu đính kèm
+      </h2>
+      {info.files.length === 0 && <p>Chưa có tư liệu hiển thị.</p>}
+      {info.files.map((f) => (
+        <div className="file" key={f.id}>
+          <a href={"/api/tep/" + f.id}>{f.original_name}</a>
+          {user.role === "OFFICER" && (
+            <button
+              className="link"
+              disabled={share.isPending}
+              onClick={() => share.mutate({ id: f.id, value: !f.shared })}
+            >
+              {f.shared ? "Ngừng chia sẻ" : "Chia sẻ với thân nhân"}
+            </button>
+          )}
+        </div>
+      ))}
+      {user.role !== "FAMILY" && (
+        <form onSubmit={submit}>
+          <label>
+            Tệp JPG, PNG hoặc PDF · tối đa 10 MB
+            <input
+              type="file"
+              name="file"
+              accept=".jpg,.jpeg,.png,.pdf"
+              required
+            />
+          </label>
+          <button disabled={upload.isPending}>Đính kèm</button>
+        </form>
+      )}
+      {(share.error || upload.error) && (
+        <p role="alert">{(share.error || upload.error)?.message}</p>
+      )}
+    </section>
+  );
+}
+export function CaseDetail({ user }: { user: User }) {
+  const { id } = useParams(),
+    cache = useQueryClient();
+  const q = useQuery({
+    queryKey: ["detail", user.username, id],
+    queryFn: () => api<Detail>("/ho-so/" + id + "/tien-do"),
+  });
+  async function refresh() {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: ["detail"] }),
+      cache.invalidateQueries({ queryKey: ["cases"] }),
+    ]);
+  }
+  if (q.isError)
+    return (
+      <>
+        <Link to="/">← Danh sách hồ sơ</Link>
+        <p role="alert">{q.error.message}</p>
+      </>
+    );
+  if (!q.data) return <p>Đang tải hồ sơ…</p>;
+  const info = q.data;
+  return (
+    <>
+      <Link to="/">← Danh sách hồ sơ</Link>
+      <p className="eyebrow dark">{info.code}</p>
+      <h1>{info.title}</h1>
+      <p className="place">
+        <MapPin size={16} />
+        {info.location} <span className="pill">{labels[info.status]}</span>
+      </p>
+      <div className="columns">
+        <div>
+          {info.story && (
+            <section className="panel">
+              <h2>Thông tin đã gửi</h2>
+              <p className="pre">{info.story}</p>
+              <small>Nguồn · {info.source_note}</small>
+            </section>
+          )}
+          <section className="panel">
+            <h2>Dòng thời gian</h2>
+            <ol className="timeline">
+              {info.events.map((e, i) => (
+                <li key={i}>
+                  <small>{date(e.created_at)}</small>
+                  <h3>{labels[e.status]}</h3>
+                  <p className="pre">{e.message}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+        <aside>
+          <ProgressForm info={info} user={user} refresh={refresh} />
+          <Files info={info} user={user} refresh={refresh} />
+        </aside>
+      </div>
+    </>
+  );
+}
