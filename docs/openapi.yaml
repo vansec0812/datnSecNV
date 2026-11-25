@@ -1,0 +1,318 @@
+openapi: "3.1.0"
+info:
+  title: "Về Nhà"
+  version: "0.1.0"
+  description: "Mỗi yêu cầu ghi cần tiêu đề CSRF của phiên hiện tại. Quy tắc trả lỗi và hạn chế phạm vi nằm trong api.md."
+servers:
+  -
+    url: "/api"
+components:
+  securitySchemes:
+    session:
+      type: "apiKey"
+      in: "cookie"
+      name: "JSESSIONID"
+security:
+  -
+    session: []
+paths:
+  "/csrf":
+    get:
+      summary: "Nhận header và token CSRF"
+      responses:
+        "200":
+          description: "Thành công"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      security: []
+  "/login":
+    post:
+      summary: "Tạo phiên"
+      responses:
+        "204":
+          description: "Đã cập nhật"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      security: []
+      requestBody:
+        required: true
+        content:
+          "application/x-www-form-urlencoded":
+            schema:
+              type: "object"
+              required:
+                - "username"
+                - "password"
+              properties:
+                username:
+                  type: "string"
+                password:
+                  type: "string"
+  "/me":
+    get:
+      summary: "Đọc người dùng hiện tại"
+      responses:
+        "200":
+          description: "Thành công"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+  "/logout":
+    post:
+      summary: "Kết thúc phiên"
+      responses:
+        "204":
+          description: "Đã cập nhật"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+  "/ho-so":
+    get:
+      summary: "Danh sách hồ sơ được phép xem"
+      responses:
+        "200":
+          description: "Thành công"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+    post:
+      summary: "Tạo đầu mối. Gửi lặp cùng dữ liệu trả 200, đổi nội dung trả 409."
+      responses:
+        "201":
+          description: "Đã tạo"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required:
+                - "title"
+                - "location"
+                - "source"
+                - "story"
+              properties:
+                title:
+                  type: "string"
+                location:
+                  type: "string"
+                source:
+                  type: "string"
+                story:
+                  type: "string"
+      parameters:
+        -
+          name: "Idempotency-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+  "/ho-so/{id}/tien-do":
+    get:
+      summary: "Đọc dòng thời gian theo quyền"
+      responses:
+        "200":
+          description: "Thành công"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+  "/ho-so/{id}/trang-thai":
+    post:
+      summary: "Chuyển trạng thái kèm lý do và phiên bản"
+      responses:
+        "204":
+          description: "Đã cập nhật"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required:
+                - "status"
+                - "message"
+                - "version"
+              properties:
+                status:
+                  type: "string"
+                message:
+                  type: "string"
+                version:
+                  type: "integer"
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+  "/theo-doi":
+    post:
+      summary: "Đề nghị quyền theo dõi"
+      responses:
+        "202":
+          description: "Đã ghi nhận yêu cầu"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required:
+                - "code"
+                - "reason"
+              properties:
+                code:
+                  type: "string"
+                reason:
+                  type: "string"
+    get:
+      summary: "Xem yêu cầu theo quyền"
+      responses:
+        "200":
+          description: "Thành công"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+  "/theo-doi/{id}/{username}":
+    post:
+      summary: "Xử lý quyền"
+      responses:
+        "204":
+          description: "Đã cập nhật"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              required:
+                - "state"
+              properties:
+                state:
+                  type: "string"
+                  enum:
+                    - "GRANTED"
+                    - "DENIED"
+                    - "REVOKED"
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "username"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/ho-so/{id}/tep":
+    post:
+      summary: "Đính kèm tư liệu"
+      responses:
+        "201":
+          description: "Đã tạo"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "object"
+              required:
+                - "file"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+  "/tep/{id}":
+    get:
+      summary: "Tải tư liệu có quyền"
+      responses:
+        "200":
+          description: "Thành công"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+  "/tep/{id}/chia-se":
+    put:
+      summary: "Đổi phạm vi chia sẻ tệp"
+      responses:
+        "204":
+          description: "Đã cập nhật"
+        "401":
+          description: "Cần đăng nhập"
+        "403":
+          description: "Thiếu quyền hoặc CSRF"
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "uuid"
+        -
+          name: "shared"
+          in: "query"
+          required: true
+          schema:
+            type: "boolean"
