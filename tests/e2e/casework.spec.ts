@@ -540,9 +540,11 @@ if (process.env.TEST_AI === "1")
     );
     try {
       const ids: string[] = [];
+      // Preserve earlier runs in the demo database without reusing identical excerpts.
+      const notebook = randomUUID().slice(0, 12);
       for (const title of [
-        "Cây cầu cũ trong nhật ký",
-        "Bến sông gần cây cầu cũ",
+        `Nhật ký ${notebook} · Cây cầu cũ cạnh bến sông`,
+        `Sổ tay ${notebook} · Bến sông gần cây cầu cũ`,
       ]) {
         const r = await reporter.post("/api/ho-so", {
           headers: {
@@ -606,7 +608,10 @@ if (process.env.TEST_AI === "1")
         expect(job.state, job.kind).toBe("DRAFT");
         const result = JSON.parse(job.result_json);
         if (job.kind === "OCR") expect(result.text).toContain("2026");
-        else expect(result.items.map((i: any) => i.id)).toContain(ids[0]);
+        else {
+          expect(result.items.map((i: any) => i.id)).toContain(ids[0]);
+          expect(result.items.map((i: any) => i.id)).not.toContain(ids[1]);
+        }
         expect(
           (
             await send(officer, base + "/ai/" + job.id + "/duyet", {
