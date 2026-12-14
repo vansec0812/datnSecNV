@@ -23,6 +23,9 @@ class DemoAccounts implements CommandLineRunner {
     register("canbo", "Cán bộ tiếp nhận", "OFFICER", "OFFICER_PASSWORD");
     register("thannhan", "Đại diện gia đình", "FAMILY", "FAMILY_PASSWORD");
     register("giadinh2", "Đại diện gia đình thứ hai", "FAMILY", "SECOND_FAMILY_PASSWORD");
+    register("nguoiduyet", "Cán bộ duyệt", "OFFICER", "REVIEWER_PASSWORD");
+    register("tinhnguyen", "Tình nguyện viên", "VOLUNTEER", "VOLUNTEER_PASSWORD");
+    register("phucdung", "Cộng tác viên phục dựng", "RESTORER", "RESTORER_PASSWORD");
   }
 
   private void register(String username, String name, String role, String key) {

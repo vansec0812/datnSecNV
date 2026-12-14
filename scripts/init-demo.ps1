@@ -1,13 +1,23 @@
 $ErrorActionPreference = 'Stop'
 $destination = Join-Path $PSScriptRoot '../.env'
-if (Test-Path -LiteralPath $destination) { Write-Host 'Đã có .env. Giữ lại cấu hình hiện tại.'; return }
-$rows = @('WEB_PORT=8080')
-if (Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue) { $rows = @('WEB_PORT=18080') }
-foreach ($name in 'DB_PASSWORD','REPORTER_PASSWORD','OFFICER_PASSWORD','FAMILY_PASSWORD','SECOND_FAMILY_PASSWORD') {
+$rows = @()
+$existing = @()
+if (Test-Path -LiteralPath $destination) {
+    $existing = [IO.File]::ReadAllLines($destination)
+} elseif (Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue) {
+    $rows += 'WEB_PORT=18080'
+} else { $rows += 'WEB_PORT=8080' }
+foreach ($name in 'DB_PASSWORD','REPORTER_PASSWORD','OFFICER_PASSWORD','FAMILY_PASSWORD','SECOND_FAMILY_PASSWORD','VOLUNTEER_PASSWORD','RESTORER_PASSWORD','REVIEWER_PASSWORD','AI_SERVICE_TOKEN') {
+    if ($existing -match "^$name=") { continue }
     $bytes = New-Object byte[] 24
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
     $rows += "$name=$([Convert]::ToBase64String($bytes))"
 }
-[IO.File]::WriteAllLines($destination, $rows)
-Write-Host 'Đã tạo .env riêng cho bản demo.'
+if ($rows.Count) {
+    if ($existing.Count -and ![IO.File]::ReadAllText($destination).EndsWith("`n")) {
+        [IO.File]::AppendAllText($destination, [Environment]::NewLine)
+    }
+    [IO.File]::AppendAllLines($destination, [string[]]$rows)
+}
+Write-Host 'Đã kiểm tra cấu hình demo.'
