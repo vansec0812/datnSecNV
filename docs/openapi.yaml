@@ -316,3 +316,139 @@ paths:
           required: true
           schema:
             type: "boolean"
+  "/cong-viec/nhan-su":
+    parameters:
+      - {name: kind, in: query, required: true, schema: {type: string, enum: [PHOTO, VOLUNTEER]}}
+    get:
+      summary: "Chọn cộng tác viên"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+
+  "/cong-viec":
+    get:
+      summary: "Liệt kê công việc theo quyền"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+    post:
+      summary: "Tạo nhiệm vụ hoặc yêu cầu phục dựng"
+      responses:
+        "201": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Sai mốc xử lý hoặc phiên bản đã thay đổi"}
+
+  "/cong-viec/{id}":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: "Đọc công việc, sự kiện và ảnh được cấp quyền"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+
+  "/cong-viec/{id}/actions":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: "Thao tác công việc theo phiên bản"
+      responses:
+        "204": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Sai mốc xử lý hoặc phiên bản đã thay đổi"}
+
+  "/cong-viec/{id}/tep/{key}":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: key, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: "Đọc ảnh theo quyền trong công việc"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+
+  "/ho-so/{id}/luot-adn/dai-dien":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: "Liệt kê tài khoản có quyền theo dõi"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+
+  "/ho-so/{id}/luot-adn":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: "Xem lượt chuyển theo quyền"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+    post:
+      summary: "Lập phiếu chuyển mô phỏng"
+      responses:
+        "201": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Sai mốc xử lý hoặc phiên bản đã thay đổi"}
+
+  "/ho-so/{id}/luot-adn/{referral}/su-kien":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: referral, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: "Xem các mốc theo quyền"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+    post:
+      summary: "Ghi nhận căn cứ hoặc xác nhận thông báo"
+      responses:
+        "204": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Sai mốc xử lý hoặc phiên bản đã thay đổi"}
+
+  "/ho-so/{id}/ai":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      summary: "Xem tác vụ AI của hồ sơ"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+    post:
+      summary: "Xếp hàng tác vụ đọc ảnh hoặc gợi ý"
+      responses:
+        "202": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Sai mốc xử lý hoặc phiên bản đã thay đổi"}
+
+  "/ho-so/{id}/ai/{job}/duyet":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: job, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: "Ghi nhận đánh giá của cán bộ"
+      responses:
+        "204": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không tìm thấy hoặc ngoài phạm vi truy cập"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Sai mốc xử lý hoặc phiên bản đã thay đổi"}

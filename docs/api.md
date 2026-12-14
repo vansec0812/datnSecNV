@@ -1,4 +1,4 @@
-# Hợp đồng HTTP của bản cơ bản
+# Hợp đồng HTTP của Về Nhà
 
 Đường dẫn dưới đây đặt sau `/api`. Yêu cầu ghi kèm cookie phiên và tiêu đề CSRF do `GET /csrf` cung cấp. Đọc lại token sau khi đăng nhập. Tên trường và giá trị trạng thái tương ứng với API đang chạy.
 
@@ -23,3 +23,31 @@
 Cán bộ đi theo SUBMITTED → RECEIVED → REVIEW. Từ REVIEW có thể yêu cầu bổ sung (WAITING) hoặc phát hành phản hồi (ANSWERED). Người gửi trả lời WAITING để quay về REVIEW. Cán bộ đóng ANSWERED thành CLOSED và có thể mở lại thành REVIEW. Ghi sự kiện, người thực hiện và cập nhật phiên bản trong cùng giao dịch. API khóa bản ghi trước khi so sánh phiên bản của người thực hiện.
 
 Bản này giả định toàn bộ cán bộ demo cùng một đơn vị. Lời kể gốc, nguồn tin, lời bổ sung nguyên văn và tệp chưa chia sẻ dành cho người gửi và cán bộ. Thân nhân được cấp quyền thấy tiêu đề, địa danh, tiến độ, nội dung phản hồi công bố và tệp cán bộ đã chia sẻ. Thu hồi quyền có hiệu lực ở lần đọc kế tiếp.
+
+## Công việc hỗ trợ
+
+| Phương thức và đường dẫn | Mục đích |
+|---|---|
+| GET /cong-viec/nhan-su?kind=PHOTO hoặc VOLUNTEER | Gia đình chọn người phục dựng, cán bộ chọn tình nguyện viên. |
+| GET /cong-viec và GET /cong-viec/{id} | Danh sách theo quyền và chi tiết kèm lịch sử. Người được giao không xem được bản nháp. |
+| POST /cong-viec | JSON gồm kind, title, instructions, assignee. VOLUNTEER yêu cầu caseId, PHOTO không được gắn caseId. Trả 201 kèm id. |
+| POST /cong-viec/{id}/actions | Multipart gồm action, version, note. SEND yêu cầu consent=true và file ảnh. SUBMIT cần file khi phục dựng. APPROVE ảnh yêu cầu selected trỏ tới một bản đã nộp của cùng công việc. Trả 204. |
+| GET /cong-viec/{id}/tep/{key} | Kiểm tra đồng thời công việc, tệp và quyền. Người phục dựng chưa nhận việc, đã từ chối hoặc đã bàn giao không tải được ảnh. |
+
+Gia đình dùng SEND. Người thực hiện chọn ACCEPT hoặc DECLINE, sau đó SUBMIT nếu đã nhận. Chủ việc chọn REVISE để nộp lại hoặc APPROVE để duyệt. Gia đình xác nhận bàn giao bằng RECEIVE. Cán bộ trong cùng đơn vị mô phỏng có thể duyệt nhiệm vụ tình nguyện.
+
+## Theo dõi giám định bằng tham chiếu văn bản
+
+Đặt B là `/ho-so/{id}/luot-adn`. GET B/dai-dien trả tài khoản có quyền theo dõi. Cán bộ POST B với destination, recipient khi hồ sơ ở REVIEW. GET B và GET B/{referral}/su-kien cho phép đọc theo phạm vi. Gia đình chỉ thấy các mốc đã chia sẻ của đúng người nhận.
+
+POST B/{referral}/su-kien nhận JSON gồm action, version, reference và note. DECISION và CORRECT cần thêm issuer và issuedOn theo định dạng năm-tháng-ngày. NOTIFY và ACK chỉ cần action và version. Máy chủ lấy văn bản đã được người khác duyệt, bỏ qua nội dung thay thế do trình duyệt gửi ở bước này. Khi thêm mốc thành công trả 204 và tăng phiên bản. Sai quyền, sai bước, lặp căn cứ quyết định hoặc phiên bản cũ bị từ chối.
+
+- SEND → ACCEPT → REMAINS và RELATIVE theo thứ tự bất kỳ → MATCH → CONCLUSION → GRAVE_SAME hoặc GRAVE_FORWARD → VERIFY → DECISION → APPROVE → NOTICE → NOTIFY → ACK.
+- RETURN khi gửi nhầm. NEED_INFO và INCONCLUSIVE tạm dừng. RESUME trở lại mốc chuyên môn tương ứng. REVISE yêu cầu rà soát, CORRECT tạo lần duyệt mới.
+- Ghi nhận từng lần gửi và nhận bằng sự kiện độc lập. Xem [giới hạn quy trình và nguồn](chinh-sach.md).
+
+## Tác vụ AI
+
+GET và POST `/ho-so/{id}/ai` dành cho cán bộ. POST yêu cầu permitted=true và kind bằng OCR kèm file là UUID ảnh thuộc hồ sơ hoặc RANK kèm excerpt tối đa 2.000 ký tự. Trả 202 và id. Hàng đợi trong PostgreSQL, tối đa ba lần thử. Kết quả DRAFT cần cán bộ gửi note tới POST `/ho-so/{id}/ai/{job}/duyet`. Nội dung không tự ghi vào hồ sơ. RANK so sánh tối đa 100 trích đoạn đã lưu và hiển thị tối đa 5 gợi ý. Thiếu ứng viên có thể cho danh sách rỗng.
+
+Dịch vụ Python dùng riêng trong mạng Docker. Mô phỏng bảo quản chỉ có dữ liệu trên giao diện, chưa mở API cho cảm biến.
