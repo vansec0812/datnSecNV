@@ -1,11 +1,14 @@
 package vn.venha.auth;
 
 import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.*;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import vn.venha.iot.StationKeys;
 
 @Configuration
 public class SecurityConfig {
@@ -30,10 +33,19 @@ public class SecurityConfig {
   }
 
   @Bean
-  SecurityFilterChain security(HttpSecurity http) throws Exception {
-    return http.authorizeHttpRequests(
+  SecurityFilterChain security(HttpSecurity http, StationKeys keys) throws Exception {
+    String ingest = "/api/iot/readings";
+    return http.csrf(csrf -> csrf.ignoringRequestMatchers(ingest))
+        .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers("/api/csrf", "/api/login", "/actuator/health", "/error")
+                auth.requestMatchers(HttpMethod.POST, ingest)
+                    .access(
+                        (authentication, ctx) ->
+                            new AuthorizationDecision(
+                                keys.accepts(
+                                    ctx.getRequest().getHeader("X-Station-Id"),
+                                    ctx.getRequest().getHeader("X-Station-Key"))))
+                    .requestMatchers("/api/csrf", "/api/login", "/actuator/health", "/error")
                     .permitAll()
                     .anyRequest()
                     .authenticated())

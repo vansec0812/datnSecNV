@@ -27,6 +27,8 @@ services:
       RESTORER_PASSWORD: ${RESTORER_PASSWORD:?Run init-demo.ps1}
       REVIEWER_PASSWORD: ${REVIEWER_PASSWORD:?Run init-demo.ps1}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Run init-demo.ps1}
+      IOT_LAB_KEY: ${IOT_LAB_KEY:-}
+      IOT_DEVICE_KEY: ${IOT_DEVICE_KEY:-}
     volumes:
       - files:/data/files
     depends_on:

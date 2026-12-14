@@ -7,7 +7,7 @@ if (Test-Path -LiteralPath $destination) {
 } elseif (Get-NetTCPConnection -State Listen -LocalPort 8080 -ErrorAction SilentlyContinue) {
     $rows += 'WEB_PORT=18080'
 } else { $rows += 'WEB_PORT=8080' }
-foreach ($name in 'DB_PASSWORD','REPORTER_PASSWORD','OFFICER_PASSWORD','FAMILY_PASSWORD','SECOND_FAMILY_PASSWORD','VOLUNTEER_PASSWORD','RESTORER_PASSWORD','REVIEWER_PASSWORD','AI_SERVICE_TOKEN') {
+foreach ($name in 'DB_PASSWORD','REPORTER_PASSWORD','OFFICER_PASSWORD','FAMILY_PASSWORD','SECOND_FAMILY_PASSWORD','VOLUNTEER_PASSWORD','RESTORER_PASSWORD','REVIEWER_PASSWORD','AI_SERVICE_TOKEN','IOT_LAB_KEY') {
     if ($existing -match "^$name=") { continue }
     $bytes = New-Object byte[] 24
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
