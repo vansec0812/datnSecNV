@@ -1,0 +1,93 @@
+.station-nav {
+  gap: 26px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 24px;
+}
+.station-nav button {
+  color: var(--muted);
+  padding: 14px 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+.station-nav button[aria-pressed="true"] {
+  color: var(--green);
+  border-color: currentColor;
+}
+.station-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.station-sheet,
+.station-latest {
+  padding: 22px 24px;
+  background: white;
+  border: 1px solid var(--line);
+  margin-bottom: 18px;
+}
+.station-latest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 36px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.station-latest > div {
+  flex: 1 0 auto;
+}
+.station-latest strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.station-sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.station-sheet td,
+.station-sheet th {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.station-sheet .chart {
+  font-size: 15px;
+}
+.station-sheet .timeline p {
+  margin: 0;
+}
+.desk .preserve .readings > div,
+.preserve .sensor-status,
+.desk .preserve .panel {
+  border-radius: 5px;
+  box-shadow: none;
+}
+@media (max-width: 600px) {
+  .station-nav {
+    gap: 15px;
+  }
+  .station-nav button {
+    font-size: 13px;
+  }
+  .station-latest,
+  .station-sheet {
+    padding: 15px;
+  }
+  .station-latest strong {
+    font-size: 20px;
+  }
+  .station-sheet .chart {
+    font-size: 19px;
+  }
+  .station-sheet table {
+    font-size: 13px;
+  }
+}

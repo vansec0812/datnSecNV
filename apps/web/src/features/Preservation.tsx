@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { StationPanel } from "./StationPanel";
 import {
   Droplets,
   Thermometer,
@@ -25,6 +26,35 @@ const scenarios = [
   },
 ];
 export function Preservation() {
+  const [mode, setMode] = useState("sandbox");
+  return (
+    <div className="preserve">
+      <h1>Bảo quản tư liệu</h1>
+      <nav className="station-nav" aria-label="Nguồn số đo">
+        {[
+          ["sandbox", "Thử kịch bản"],
+          ["lab-01", "Trạm thử"],
+          ["archive-01", "Thiết bị"],
+        ].map(([id, label]) => (
+          <button
+            type="button"
+            key={id}
+            onClick={() => setMode(id)}
+            aria-pressed={mode === id}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {mode === "sandbox" ? (
+        <Sandbox />
+      ) : (
+        <StationPanel key={mode} station={mode} />
+      )}
+    </div>
+  );
+}
+function Sandbox() {
   const [scenario, choose] = useState(0),
     [threshold, setThreshold] = useState(65),
     [confirmed, setConfirmed] = useState(false);
@@ -35,11 +65,10 @@ export function Preservation() {
   const y = (v: number) => 180 - (v - 40) * 3;
   const points = samples.map((v, i) => [i * 50 + 24, y(v)].join(",")).join(" ");
   return (
-    <div className="preserve">
-      <h1>Bảo quản tư liệu</h1>
+    <div>
       <p className="hint">
-        Mô phỏng IoT · Trạm 01 theo dõi điều kiện lưu thư, nhật ký và ảnh giấy.
-        Dữ liệu minh họa không đến từ thiết bị thật.
+        Số đo mẫu để thử quy tắc cảnh báo. Thao tác ở đây chỉ có hiệu lực trên
+        màn hình này.
       </p>
       <div className="switch" aria-label="Chọn kịch bản">
         {scenarios.map(({ name }, i) => (

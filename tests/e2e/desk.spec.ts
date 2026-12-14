@@ -52,6 +52,15 @@ test("Bàn cán bộ · lọc hồ sơ, kiểm tra độ ẩm và mất tín hi�
   await expect(page.getByRole("status")).toContainText("Chưa có cảnh báo");
   await page.getByRole("button", { name: "Mất tín hiệu" }).click();
   await expect(page.getByRole("status")).toContainText("Thiếu 3 lần đo");
+  await page.getByRole("button", { name: "Trạm thử", exact: true }).click();
+  await expect(
+    page.getByText("Dữ liệu giả lập từ máy tính", { exact: false }),
+  ).toBeVisible();
+  await check("lab");
+  await page.getByRole("button", { name: "Thiết bị", exact: true }).click();
+  await expect(
+    page.getByText("Trạm cảm biến tại phòng lưu trữ", { exact: false }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Tin và hướng dẫn" }).click();
   await check("notices");
   await page.getByRole("link", { name: "Công việc hỗ trợ" }).click();

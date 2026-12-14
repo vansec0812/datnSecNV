@@ -46,7 +46,7 @@ Mật khẩu được sinh riêng trên máy trong lần đầu chạy script. M
 - **Tình nguyện.** Cán bộ chọn Công việc hỗ trợ, giao nhiệm vụ gắn hồ sơ. Tình nguyện viên nhận việc, nộp ghi chú và ảnh minh chứng giả lập. Cán bộ duyệt hoặc yêu cầu sửa.
 - **Phục dựng.** Gia đình lập yêu cầu, xác nhận quyền sử dụng và gửi ảnh mẫu. Người phục dựng nhận, sửa ảnh bên ngoài ứng dụng rồi nộp. Gia đình yêu cầu sửa tiếp hoặc chọn đúng bản đã nộp để duyệt và xác nhận nhận ảnh. Hệ thống quản lý bàn giao, không tự tái tạo khuôn mặt.
 - **Trợ lý AI.** Trong hồ sơ của cán bộ, chọn ảnh có chữ hoặc nhập trích đoạn giả lập đã loại thông tin riêng. Xác nhận quyền xử lý. Muốn thử gợi ý, gửi trích đoạn trên ít nhất hai hồ sơ. Kiểm tra bản nháp với nguồn gốc rồi ghi nhận xét. Không có thao tác tự gộp hồ sơ hay quyết định danh tính.
-- **IoT.** Đăng nhập bằng tài khoản cán bộ, chọn Bảo quản tư liệu. Thử Độ ẩm tăng, kiểm tra cảnh báo, thay ngưỡng và thử Mất tín hiệu. Xem [thiết kế thí điểm](docs/bao-quan.md).
+- **IoT.** Đăng nhập bằng tài khoản cán bộ, chọn Bảo quản tư liệu → Trạm thử → Phát 3 số đo ẩm cao → Ghi nhận cảnh báo → Gửi số đo bình thường. Xem [cách thử bằng trình duyệt, chạy định kỳ trên máy tính và phần cứng dự kiến](docs/bao-quan.md).
 
 ## Cấu trúc và công nghệ
 
@@ -90,4 +90,4 @@ Nếu máy có Google Chrome, có thể dùng `$env:PW_CHANNEL='chrome'` trướ
 
 ## Phạm vi phiên bản
 
-Bản cục bộ dùng HTTP trên loopback và tài khoản mô phỏng. Các mốc ADN phản ánh văn bản, không có chức năng xử lý dữ liệu di truyền. Trạm IoT hiển thị số liệu giả định trên trình duyệt. Ảnh minh họa trang chủ được tạo bằng AI. Chưa triển khai công khai, chưa đánh giá độ chính xác mô hình trên bộ dữ liệu thực tế, chưa nghiệm thu với cơ quan có thẩm quyền. Cần xác minh quy trình địa phương và rà soát pháp lý, bảo mật, sao lưu và phục hồi trước khi mở rộng phạm vi.
+Bản cục bộ dùng HTTP trên loopback và tài khoản mô phỏng. Các mốc ADN phản ánh văn bản, không có chức năng xử lý dữ liệu di truyền. Trạm thử IoT gửi dữ liệu mô phỏng tới API, còn đầu nhận thiết bị tắt mặc định. Trang chủ dùng [ảnh chụp có nguồn và giấy phép](docs/anh-tu-lieu.md). Chưa triển khai công khai, chưa đánh giá độ chính xác mô hình trên bộ dữ liệu thực tế, chưa nghiệm thu với cơ quan có thẩm quyền. Cần xác minh quy trình địa phương và rà soát pháp lý, bảo mật, sao lưu và phục hồi trước khi mở rộng phạm vi.

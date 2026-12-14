@@ -50,4 +50,17 @@ POST B/{referral}/su-kien nhận JSON gồm action, version, reference và note.
 
 GET và POST `/ho-so/{id}/ai` dành cho cán bộ. POST yêu cầu permitted=true và kind bằng OCR kèm file là UUID ảnh thuộc hồ sơ hoặc RANK kèm excerpt tối đa 2.000 ký tự. Trả 202 và id. Hàng đợi trong PostgreSQL, tối đa ba lần thử. Kết quả DRAFT cần cán bộ gửi note tới POST `/ho-so/{id}/ai/{job}/duyet`. Nội dung không tự ghi vào hồ sơ. RANK so sánh tối đa 100 trích đoạn đã lưu và hiển thị tối đa 5 gợi ý. Thiếu ứng viên có thể cho danh sách rỗng.
 
-Dịch vụ Python dùng riêng trong mạng Docker. Mô phỏng bảo quản chỉ có dữ liệu trên giao diện, chưa mở API cho cảm biến.
+Dịch vụ Python dùng riêng trong mạng Docker.
+
+## IoT bảo quản tư liệu
+
+Chỉ POST `/iot/readings` nhận bản tin không dùng phiên. Yêu cầu hai header `X-Station-Id` và `X-Station-Key` đúng cặp. Các đường dẫn còn lại chỉ cho tài khoản cán bộ, yêu cầu ghi vẫn cần CSRF. Không đặt khóa trong URL.
+
+| Đường dẫn sau /api | Kết quả |
+|---|---|
+| POST /iot/readings | JSON gồm sampleId dạng UUID, measuredAt dạng ISO 8601 có múi giờ, humidity và temperature dạng số. Trả 201 khi nhận mới, 204 khi gửi lại cùng mẫu, 400 khi ngoài miền dữ liệu, 409 khi mã hoặc thời điểm xung đột. |
+| GET /iot/stations/{station} | Trả trạng thái cấu hình, cờ simulated, ngưỡng thử nghiệm, 24 lần đo gần nhất theo thứ tự thời gian và 12 cảnh báo gần nhất theo thứ tự mới trước. |
+| POST /iot/simulate | Cán bộ gửi JSON với scenario bằng NORMAL hoặc HUMID. Chỉ ghi trạm thử lab-01. Tạo một số đo bình thường hoặc ba lần đo ẩm cao liên tiếp trong một giao dịch. Trả 204 khi thành công. |
+| POST /iot/stations/{station}/alerts/{id}/ack | Ghi nhận tài khoản và giờ máy chủ trên cảnh báo mở đúng trạm. Trả 204 khi thành công, 409 khi đã xác nhận, đã kết thúc hoặc không khớp trạm. |
+
+Trạm thử là `lab-01`. Cổng cho thiết bị `archive-01` dùng khóa riêng và tắt mặc định. Xem [cách thử và giới hạn vận hành](bao-quan.md).

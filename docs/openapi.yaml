@@ -8,6 +8,14 @@ servers:
     url: "/api"
 components:
   securitySchemes:
+    stationId:
+      type: apiKey
+      in: header
+      name: X-Station-Id
+    stationKey:
+      type: apiKey
+      in: header
+      name: X-Station-Key
     session:
       type: "apiKey"
       in: "cookie"
@@ -16,6 +24,67 @@ security:
   -
     session: []
 paths:
+  "/iot/simulate":
+    post:
+      summary: Phát số đo giả lập cho lab-01 từ tài khoản cán bộ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scenario]
+              properties:
+                scenario: {type: string, enum: [NORMAL, HUMID]}
+      responses:
+        "204": {description: Đã ghi mẫu thử}
+        "400": {description: Sai kịch bản}
+        "403": {description: Thiếu quyền hoặc CSRF hoặc trạm đang tắt}
+  "/iot/readings":
+    post:
+      summary: Ghi số đo có xác thực thiết bị
+      security:
+        - stationId: []
+          stationKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sampleId, measuredAt, humidity, temperature]
+              properties:
+                sampleId: {type: string, format: uuid}
+                measuredAt: {type: string, format: date-time}
+                humidity: {type: number, minimum: 0, maximum: 100}
+                temperature: {type: number, minimum: -40, maximum: 125}
+      responses:
+        "201": {description: Đã ghi số đo mới}
+        "204": {description: Đã nhận cùng số đo trước đây}
+        "400": {description: Số đo hoặc thời gian không hợp lệ}
+        "401": {description: Thiếu hoặc sai khóa}
+        "403": {description: Không có quyền ghi}
+        "409": {description: Trùng mã khác nội dung hoặc sai thứ tự thời gian}
+  "/iot/stations/{station}":
+    parameters:
+      - {in: path, name: station, required: true, schema: {type: string, enum: [lab-01, archive-01]}}
+    get:
+      summary: Đọc dữ liệu trạm và lịch sử cảnh báo
+      responses:
+        "200": {description: Trạng thái và số đo gần nhất}
+        "401": {description: Cần đăng nhập}
+        "403": {description: Chỉ dành cho cán bộ}
+  "/iot/stations/{station}/alerts/{id}/ack":
+    parameters:
+      - {in: path, name: station, required: true, schema: {type: string, enum: [lab-01, archive-01]}}
+      - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
+    post:
+      summary: Ghi nhận cảnh báo đang mở
+      responses:
+        "204": {description: Đã ghi nhận}
+        "401": {description: Cần đăng nhập}
+        "403": {description: Cần quyền cán bộ và CSRF}
+        "409": {description: Cảnh báo đã thay đổi hoặc thuộc trạm khác}
   "/csrf":
     get:
       summary: "Nhận header và token CSRF"
