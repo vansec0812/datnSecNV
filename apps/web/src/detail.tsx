@@ -1,3 +1,6 @@
+import { ProgressStrip } from "./components/ProgressStrip";
+import { DnaPanel } from "./features/dna/DnaPanel";
+import { AiPanel } from "./features/ai/AiPanel";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -178,6 +181,7 @@ export function CaseDetail({ user }: { user: User }) {
         <MapPin size={16} />
         {info.location} <span className="pill">{labels[info.status]}</span>
       </p>
+      <ProgressStrip status={info.status} />
       <div className="columns">
         <div>
           {info.story && (
@@ -205,6 +209,10 @@ export function CaseDetail({ user }: { user: User }) {
           <Files info={info} user={user} refresh={refresh} />
         </aside>
       </div>
+      {(user.role === "OFFICER" || user.role === "FAMILY") && (
+        <DnaPanel status={info.status} caseId={info.id} user={user} />
+      )}
+      {user.role === "OFFICER" && <AiPanel info={info} />}
     </>
   );
 }

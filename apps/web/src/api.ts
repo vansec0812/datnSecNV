@@ -1,7 +1,7 @@
 export interface User {
   username: string;
   name: string;
-  role: "REPORTER" | "OFFICER" | "FAMILY";
+  role: "REPORTER" | "OFFICER" | "FAMILY" | "VOLUNTEER" | "RESTORER";
 }
 export interface CaseRow {
   id: string;

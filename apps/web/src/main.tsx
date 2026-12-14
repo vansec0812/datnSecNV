@@ -16,7 +16,11 @@ import { Feather, LogOut } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError, type User } from "./api";
 import { Welcome } from "./welcome";
-import { Dashboard, NewCase } from "./workspace";
+import { NewCase } from "./workspace";
+import { DeskShell, collaborator } from "./components/DeskShell";
+import { QueuePage } from "./features/queue/QueuePage";
+import { SupportPage } from "./features/support/SupportPage";
+
 import { CaseDetail } from "./detail";
 import { Tracking } from "./tracking";
 import "@fontsource/spectral/400.css";
@@ -25,6 +29,10 @@ import "@fontsource/spectral/700.css";
 import "@fontsource/dm-sans/400.css";
 import "@fontsource/dm-sans/600.css";
 import "./style.css";
+import "./desk.css";
+import "./home.css";
+import { Official } from "./components/Official";
+import { Preservation } from "./features/Preservation";
 
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 0 } },
@@ -47,35 +55,41 @@ function Portal() {
   }
   return (
     <>
-      <header className="mast">
-        <div className="container bar">
-          <Link to="/" className="brand">
-            <span className="mark">
-              <Feather size={24} />
-            </span>
-            Về Nhà
-          </Link>
-          <span className="mast-title">Cổng thông tin liệt sĩ</span>
-          {user && (
-            <nav>
-              <Link to="/">Hồ sơ</Link>
-              {user.role !== "REPORTER" && (
-                <Link to="/theo-doi">Quyền theo dõi</Link>
-              )}
-              <button onClick={logout} aria-label="Đăng xuất">
-                <LogOut size={17} />
-              </button>
-            </nav>
-          )}
-        </div>
-      </header>
+      {user && (
+        <header className="mast app-head">
+          <div className="container bar">
+            <Link to="/" className="brand">
+              <span className="mark">
+                <Feather size={24} />
+              </span>
+              Về Nhà
+            </Link>
+            <span className="mast-title">Không gian mô phỏng</span>
+            {user && (
+              <nav>
+                <button onClick={logout} aria-label="Đăng xuất">
+                  <span>{user.name}</span>
+                  <LogOut size={17} />
+                </button>
+              </nav>
+            )}
+          </div>
+        </header>
+      )}
       {notice && <p role="alert">{notice}</p>}
       {me.isPending ? (
         <main className="container">
           <p>Đang tải…</p>
         </main>
       ) : !user ? (
-        me.error instanceof ApiError && me.error.status === 401 ? (
+        <>
+          {" "}
+          {!(me.error instanceof ApiError && me.error.status === 401) && (
+            <div role="alert">
+              Chưa kết nối được máy chủ hồ sơ. Bạn vẫn có thể xem kênh tiếp
+              nhận. <button onClick={() => me.refetch()}>Thử lại</button>
+            </div>
+          )}
           <Welcome
             onLogin={async () => {
               client.clear();
@@ -83,16 +97,20 @@ function Portal() {
               await me.refetch();
             }}
           />
-        ) : (
-          <main className="container">
-            <p role="alert">Chưa kết nối được máy chủ.</p>
-            <button onClick={() => me.refetch()}>Thử lại</button>
-          </main>
-        )
+        </>
       ) : (
-        <main className="container workspace">
+        <DeskShell user={user}>
           <Routes>
-            <Route path="/" element={<Dashboard user={user} />} />
+            <Route
+              path="/"
+              element={
+                collaborator(user) ? (
+                  <Navigate replace to="/cong-viec" />
+                ) : (
+                  <QueuePage user={user} />
+                )
+              }
+            />
             <Route
               path="/gui-tin"
               element={
@@ -103,21 +121,50 @@ function Portal() {
             <Route
               path="/theo-doi"
               element={
-                user.role !== "REPORTER" ? (
+                user.role === "OFFICER" || user.role === "FAMILY" ? (
                   <Tracking user={user} />
                 ) : (
                   <Navigate to="/" />
                 )
               }
             />
+            <Route
+              path="/cong-viec"
+              element={
+                user.role !== "REPORTER" ? (
+                  <SupportPage user={user} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/thong-bao"
+              element={
+                <>
+                  <h1>Hướng dẫn và thông báo</h1>
+                  <Official />
+                </>
+              }
+            />
+            <Route
+              path="/bao-quan"
+              element={
+                user.role === "OFFICER" ? (
+                  <Preservation />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
+        </DeskShell>
       )}
       <footer>
         <div className="container bar">
           <span>Về Nhà · Đồ án tốt nghiệp</span>
-          <span>Môi trường mô phỏng</span>
+          <span>Không phải cổng dịch vụ công</span>
         </div>
       </footer>
     </>

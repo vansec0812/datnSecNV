@@ -1,14 +1,45 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowRight,
-  FileText,
-  FolderSearch,
-  LockKeyhole,
-  Send,
+  LogIn,
+  Menu,
+  Phone,
   Feather,
+  X,
+  BookOpen,
+  ShieldCheck,
 } from "lucide-react";
+import { Official } from "./components/Official";
 import { api } from "./api";
 export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
+  const modal = useRef<HTMLDialogElement>(null);
+  const [menu, setMenu] = useState(false);
+  const [active, setActive] = useState(window.location.hash || "#trang-chu");
+  useEffect(() => {
+    const sections = ["trang-chu", "tiep-nhan", "thong-bao", "huong-dan"].map(
+      (id) => document.getElementById(id)!,
+    );
+    function update() {
+      const current = sections
+        .filter(
+          (section) =>
+            section.getBoundingClientRect().top <
+            Math.min(240, window.innerHeight * 0.35),
+        )
+        .pop();
+      setActive("#" + (current?.id ?? "trang-chu"));
+    }
+    const initial = sections.find((v) => "#" + v.id === window.location.hash);
+    initial?.scrollIntoView({ behavior: "instant" });
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  function openLogin() {
+    setMenu(false);
+    setError("");
+    modal.current?.showModal();
+    modal.current?.querySelector("input")?.focus();
+  }
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -31,13 +62,68 @@ export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
       setBusy(false);
     }
   }
+
   return (
-    <main>
-      <section className="hero">
-        <div className="container hero-grid">
-          <div>
+    <>
+      <a href="#trang-chu" className="skip">
+        Đến nội dung
+      </a>
+      <header className="mast public-head">
+        <div className="container bar">
+          <a
+            href="#trang-chu"
+            className="brand"
+            onClick={() => {
+              setMenu(false);
+              setActive("#trang-chu");
+            }}
+          >
+            <span className="mark">
+              <Feather size={25} />
+            </span>
+            Về Nhà
+          </a>
+          <nav aria-label="Điều hướng chính" id="menu" data-open={menu}>
+            {Object.entries({
+              "#trang-chu": "Trang chủ",
+              "#tiep-nhan": "Kênh tiếp nhận",
+              "#thong-bao": "Thông báo",
+              "#huong-dan": "Hướng dẫn",
+            }).map(([href, title]) => (
+              <a
+                key={href}
+                href={href}
+                onClick={() => {
+                  setMenu(false);
+                  setActive(href);
+                }}
+                aria-current={active === href ? "location" : undefined}
+              >
+                {title}
+              </a>
+            ))}
+          </nav>
+          <button className="enter" onClick={openLogin}>
+            <LogIn size={17} />
+            Đăng nhập
+          </button>
+          <button
+            className="menu-toggle"
+            aria-expanded={menu}
+            aria-label={menu ? "Đóng menu" : "Mở menu"}
+            aria-controls="menu"
+            onClick={() => setMenu(!menu)}
+          >
+            {menu ? <X /> : <Menu />}
+          </button>
+        </div>
+      </header>
+      <main className="home" id="trang-chu">
+        <section className="hero">
+          <div className="container">
             <p className="eyebrow">
-              <span /> Kết nối thông tin liệt sĩ
+              <span />
+              Hưởng ứng chiến dịch 500 ngày đêm
             </p>
             <h1>
               Góp một manh mối,
@@ -45,76 +131,73 @@ export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
               <em>tìm về người thân.</em>
             </h1>
             <p className="lead">
-              Gửi những lời kể, địa danh và tư liệu còn lưu giữ. Theo dõi từng
-              bước tiếp nhận và phản hồi của cán bộ phụ trách.
+              Mỗi lời kể, mỗi bức ảnh đều có thể giúp một gia đình tìm lại dấu
+              tích của người thân đã hy sinh.
             </p>
-            <a className="button cream" href="#dang-nhap">
-              Vào cổng hồ sơ <ArrowRight size={18} />
-            </a>
-          </div>
-          <div className="archive" aria-label="Minh họa phiếu tiếp nhận mẫu">
-            <div className="folder-tab">TƯ LIỆU</div>
-            <div className="paper">
-              <div className="paper-top">
-                <Feather size={23} /> VỀ NHÀ
-              </div>
-              <div className="paper-rule" />
-              <p className="smallcaps">Phiếu minh họa</p>
-              <h2>Thông tin tìm kiếm</h2>
-              <dl>
-                <dt>Nguồn tư liệu</dt>
-                <dd>Lời kể của đồng đội</dd>
-                <dt>Trạng thái hồ sơ</dt>
-                <dd>Đã tiếp nhận</dd>
-              </dl>
-              <div className="stamp">HỒ SƠ MẪU</div>
+            <div className="actions">
+              <a className="button cream" href="tel:18008022">
+                <Phone size={19} />
+                Gọi 1800 8022
+              </a>
+              <a
+                className="button outline"
+                href="#huong-dan"
+                onClick={() => setActive("#huong-dan")}
+              >
+                <BookOpen size={19} />
+                Xem hướng dẫn
+              </a>
             </div>
+            <p className="disclaimer">
+              <ShieldCheck size={16} /> Đồ án mô phỏng · Gửi tin thật qua kênh
+              chính thức
+            </p>
           </div>
+          <small className="caption">Ảnh minh họa tạo bằng AI</small>
+        </section>
+        <div className="container">
+          <Official />
+          <section className="demo">
+            <div>
+              <p className="eyebrow">
+                <span />
+                Bản trải nghiệm
+              </p>
+              <h2>Khám phá quy trình xử lý hồ sơ</h2>
+              <p>
+                Đăng nhập bằng tài khoản thử nghiệm và chỉ sử dụng dữ liệu giả
+                lập.
+              </p>
+            </div>
+            <button className="cream" onClick={openLogin}>
+              Vào bàn làm việc <ArrowRight size={18} />
+            </button>
+          </section>
         </div>
-      </section>
-      <section id="dang-nhap" className="container entrance">
-        <div>
-          <p className="eyebrow dark">
-            <span /> Cách sử dụng
-          </p>
-          <h2>Từ lời kể đến phản hồi</h2>
-          <div className="steps">
-            {[
-              [
-                Send,
-                "Gửi thông tin",
-                "Ghi lại nguồn, địa danh và lời kể của nhân chứng.",
-              ],
-              [
-                FileText,
-                "Tiếp nhận hồ sơ",
-                "Cán bộ xem tư liệu và yêu cầu bổ sung khi cần.",
-              ],
-              [
-                FolderSearch,
-                "Theo dõi tiến độ",
-                "Thân nhân được cấp quyền xem diễn biến hồ sơ.",
-              ],
-            ].map(([Icon, title, body]) => {
-              const Symbol = Icon as typeof Send;
-              return (
-                <div className="step" key={String(title)}>
-                  <i>
-                    <Symbol size={19} />
-                  </i>
-                  <div>
-                    <strong>{String(title)}</strong>
-                    <p>{String(body)}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-        <form className="panel login" onSubmit={submit}>
-          <h2>
-            <LockKeyhole size={22} /> Đăng nhập
-          </h2>
+      </main>
+      <dialog
+        ref={modal}
+        aria-labelledby="login-title"
+        onClose={() => {
+          modal.current?.querySelector("form")?.reset();
+        }}
+      >
+        <button
+          className="close"
+          aria-label="Đóng"
+          onClick={() => modal.current?.close()}
+        >
+          <X size={20} />
+        </button>
+        <span className="mark">
+          <Feather />
+        </span>
+        <h2 id="login-title">Đăng nhập Về Nhà</h2>
+        <p>
+          Bản mô phỏng của sinh viên. Chỉ dùng tài khoản thử nghiệm. Không dùng
+          thông tin VNeID.
+        </p>
+        <form className="login" onSubmit={submit}>
           <label>
             Tên tài khoản
             <input name="username" autoComplete="username" required />
@@ -130,10 +213,11 @@ export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
           </label>
           {error && <p role="alert">{error}</p>}
           <button disabled={busy}>
-            {busy ? "Đang đăng nhập…" : "Đăng nhập"} <ArrowRight size={16} />
+            {busy ? "Đang đăng nhập…" : "Đăng nhập"}
+            <ArrowRight size={17} />
           </button>
         </form>
-      </section>
-    </main>
+      </dialog>
+    </>
   );
 }
