@@ -1,10 +1,4 @@
-import {
-  ArrowUpRight,
-  Headphones,
-  MailOpen,
-  Smartphone,
-  ChevronDown,
-} from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 
 const sms =
   "https://congan.khanhhoa.gov.vn/vi/trien-khai-nhan-tin-den-thue-bao-di-dong-chung-tay-cung-cap-thong-tin-ve-liet-si-va-mo-liet-si";
@@ -14,21 +8,18 @@ const campaign =
   "https://baochinhphu.vn/chu-de/chien-dich-500-ngay-dem-tim-kiem-quy-tap-va-xac-dinh-danh-tinh-hai-cot-liet-si-291.htm";
 const channels = [
   {
-    icon: Headphones,
-    name: "Tổng đài miễn phí",
-    body: "Cung cấp thông tin về liệt sĩ, mộ liệt sĩ hoặc nơi an táng.",
+    name: "Gọi điện",
+    body: "Tổng đài miễn phí. Đường dây nóng (+84) 965 001 222.",
     link: sms,
     label: "Xem thông tin tổng đài",
   },
   {
-    icon: MailOpen,
     name: "Gửi thư hoặc đến trực tiếp",
     body: "165 Xã Đàn, phường Đống Đa, Hà Nội. Xem hướng dẫn trước khi gửi tư liệu.",
     link: sms,
     label: "Xem nơi tiếp nhận",
   },
   {
-    icon: Smartphone,
     name: "Kết nối qua VNeID",
     body: "Thân nhân mở mục Dịch vụ khác, chọn Kết nối thân nhân liệt sĩ.",
     link: vneid,
@@ -124,17 +115,10 @@ export function Official() {
   return (
     <div className="official">
       <section id="tiep-nhan" className="channels">
-        <p className="eyebrow dark">
-          <span />
-          Thông tin chính thức
-        </p>
-        <h2>Kênh tiếp nhận thông tin</h2>
+        <h2>Kênh tiếp nhận chính thức</h2>
         <div className="channel-grid">
-          {channels.map(({ icon: Icon, name, body, link, label }, i) => (
+          {channels.map(({ name, body, link, label }, i) => (
             <article key={name}>
-              <div className="channel-icon">
-                <Icon size={25} strokeWidth={1.7} />
-              </div>
               <h3>{name}</h3>
               <p>
                 {i === 0 && (
@@ -153,14 +137,10 @@ export function Official() {
       </section>
       <section id="thong-bao" className="news">
         <div>
-          <p className="eyebrow dark">
-            <span />
-            Nguồn nhà nước
-          </p>
-          <h2>Tin và văn bản</h2>
+          <h2>Thông báo và văn bản</h2>
           <p>
-            Tuyển chọn thủ công, đối chiếu ngày 14/12/2026. Mở nguồn gốc để kiểm
-            tra cập nhật mới.
+            Đối chiếu thủ công ngày 14/12/2026. Xem bản gốc tại trang của cơ
+            quan ban hành.
           </p>
           <a className="source" href={campaign}>
             Theo dõi chuyên đề Chính phủ <ArrowUpRight size={17} />
@@ -181,10 +161,6 @@ export function Official() {
       </section>
       <section className="news answers" id="huong-dan">
         <div>
-          <p className="eyebrow dark">
-            <span />
-            Hướng dẫn
-          </p>
           <h2>Câu hỏi thường gặp</h2>
         </div>
         <div>

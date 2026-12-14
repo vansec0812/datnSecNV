@@ -12,7 +12,8 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { Feather, LogOut } from "lucide-react";
+import { Lotus } from "./components/Lotus";
+import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { api, ApiError, type User } from "./api";
 import { Welcome } from "./welcome";
@@ -59,9 +60,7 @@ function Portal() {
         <header className="mast app-head">
           <div className="container bar">
             <Link to="/" className="brand">
-              <span className="mark">
-                <Feather size={24} />
-              </span>
+              <Lotus />
               Về Nhà
             </Link>
             <span className="mast-title">Không gian mô phỏng</span>

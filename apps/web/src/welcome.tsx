@@ -1,14 +1,7 @@
+import { Lotus } from "./components/Lotus";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  ArrowRight,
-  LogIn,
-  Menu,
-  Phone,
-  Feather,
-  X,
-  BookOpen,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowRight, LogIn, Menu, Phone, X } from "lucide-react";
+import { MemoryPhotos } from "./components/MemoryPhotos";
 import { Official } from "./components/Official";
 import { api } from "./api";
 export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
@@ -78,9 +71,7 @@ export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
               setActive("#trang-chu");
             }}
           >
-            <span className="mark">
-              <Feather size={25} />
-            </span>
+            <Lotus />
             Về Nhà
           </a>
           <nav aria-label="Điều hướng chính" id="menu" data-open={menu}>
@@ -119,57 +110,49 @@ export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
         </div>
       </header>
       <main className="home" id="trang-chu">
-        <section className="hero">
-          <div className="container">
-            <p className="eyebrow">
-              <span />
-              Hưởng ứng chiến dịch 500 ngày đêm
-            </p>
+        <section className="hero container">
+          <div className="intro">
+            <p className="series">Chiến dịch 500 ngày đêm</p>
             <h1>
               Góp một manh mối,
               <br />
               <em>tìm về người thân.</em>
             </h1>
             <p className="lead">
-              Mỗi lời kể, mỗi bức ảnh đều có thể giúp một gia đình tìm lại dấu
-              tích của người thân đã hy sinh.
+              Nếu bạn biết nơi an táng, còn giữ thư từ hoặc nhớ một địa danh
+              liên quan đến liệt sĩ, hãy liên hệ tổng đài miễn phí để cung cấp
+              thông tin.
             </p>
             <div className="actions">
-              <a className="button cream" href="tel:18008022">
+              <a className="button call" href="tel:18008022">
                 <Phone size={19} />
                 Gọi 1800 8022
               </a>
               <a
-                className="button outline"
+                className="guide-link"
                 href="#huong-dan"
                 onClick={() => setActive("#huong-dan")}
               >
-                <BookOpen size={19} />
-                Xem hướng dẫn
+                Xem hướng dẫn <ArrowRight size={17} />
               </a>
             </div>
             <p className="disclaimer">
-              <ShieldCheck size={16} /> Đồ án mô phỏng · Gửi tin thật qua kênh
-              chính thức
+              Về Nhà là đồ án sinh viên. Website chỉ tiếp nhận hồ sơ giả lập.
             </p>
           </div>
-          <small className="caption">Ảnh minh họa tạo bằng AI</small>
+          <MemoryPhotos />
         </section>
         <div className="container">
           <Official />
           <section className="demo">
             <div>
-              <p className="eyebrow">
-                <span />
-                Bản trải nghiệm
-              </p>
-              <h2>Khám phá quy trình xử lý hồ sơ</h2>
+              <h2>Thực hành xử lý hồ sơ</h2>
               <p>
                 Đăng nhập bằng tài khoản thử nghiệm và chỉ sử dụng dữ liệu giả
                 lập.
               </p>
             </div>
-            <button className="cream" onClick={openLogin}>
+            <button onClick={openLogin}>
               Vào bàn làm việc <ArrowRight size={18} />
             </button>
           </section>
@@ -189,9 +172,7 @@ export function Welcome({ onLogin }: { onLogin: () => Promise<void> }) {
         >
           <X size={20} />
         </button>
-        <span className="mark">
-          <Feather />
-        </span>
+        <Lotus />
         <h2 id="login-title">Đăng nhập Về Nhà</h2>
         <p>
           Bản mô phỏng của sinh viên. Chỉ dùng tài khoản thử nghiệm. Không dùng

@@ -225,6 +225,15 @@ test("Trang chủ · kênh chính thức, menu và hướng dẫn trên nhiều 
 }) => {
   await page.goto("/");
   await expect(page.locator(".hero")).toBeVisible();
+  const photo = page.locator(".photograph img");
+  for (const src of ["/phu-lo.jpg", "/truong-son.jpg", "/rung-sac.jpg"]) {
+    await expect(photo).toHaveAttribute("src", src);
+    await expect
+      .poll(() => photo.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(600);
+    await page.getByRole("button", { name: "Ảnh sau" }).click();
+  }
+  await expect(photo).toHaveAttribute("src", "/phu-lo.jpg");
   for (const width of [320, 375, 430, 701, 768, 820, 1024, 1280, 1440, 1920]) {
     await page.setViewportSize({ width, height: 880 });
     expect(

@@ -354,7 +354,7 @@
   font-size: 14px;
 }
 .rail {
-  background: linear-gradient(165deg, #133d32, #1c493c);
+  background: #173b30;
 }
 .rail nav a:hover {
   background: #ffffff19;
@@ -367,9 +367,9 @@
 .desk .panel,
 .metric {
   background: white;
-  border-radius: 13px;
+  border-radius: 6px;
   border-color: #dce1d6;
-  box-shadow: 0 3px 10px #243b2a04;
+  box-shadow: none;
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -581,5 +581,56 @@
   }
   .app-head .brand {
     font-size: 21px;
+  }
+}
+.app-head .brand,
+dialog .lotus {
+  color: #862e24;
+}
+.app-head .lotus {
+  width: 36px;
+  height: 36px;
+}
+.desk .metric {
+  border-radius: 4px;
+}
+.desk .rail nav a {
+  border-radius: 3px;
+}
+.desk .status {
+  border-radius: 4px;
+}
+.desk .desk-crumb {
+  font-size: 13px;
+}
+.desk .metrics {
+  gap: 0;
+  background: #fff;
+}
+.desk .metrics .metric {
+  border-radius: 0;
+  box-shadow: none;
+  border-inline-end: none;
+}
+.desk .metric:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.desk .metrics .metric:last-child {
+  border-right: 1px solid var(--line);
+  border-radius: 0 5px 5px 0;
+}
+.desk .metrics .metric[aria-pressed="true"] {
+  background: #e7ede7;
+  box-shadow: inset 0 -3px #35634c;
+  border-color: #d1d9cd;
+}
+@media (max-width: 900px) {
+  .desk .metrics {
+    gap: 8px;
+    background: transparent;
+  }
+  .desk .metrics .metric {
+    border: 1px solid var(--line);
+    border-radius: 4px;
   }
 }

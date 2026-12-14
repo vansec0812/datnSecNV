@@ -7,7 +7,6 @@ import {
   FolderHeart,
   UsersRound,
   ClipboardList,
-  Feather,
 } from "lucide-react";
 import { type User } from "../api";
 export const collaborator = (u: User) =>
@@ -71,7 +70,7 @@ export function DeskShell({
       </aside>
       <main className="desk-content" id="noi-dung">
         <div className="desk-crumb">
-          <Feather size={14} /> Về Nhà <span>/</span>{" "}
+          Về Nhà <span>/</span>{" "}
           {pathname === "/thong-bao"
             ? "Tin và hướng dẫn"
             : pathname === "/bao-quan"
