@@ -89,4 +89,45 @@ public class AiWorker {
           .update();
     }
   }
+
+  public record Reading(String text, String model) {}
+
+  @Scheduled(fixedDelay = 750)
+  void readInventory() {
+    var rows =
+        db.sql(
+                """
+        select run_id,event_id,jpeg from inventory_slot
+        where state='PENDING' order by run_id,position limit 1
+        """)
+            .query()
+            .listOfRows();
+    if (rows.isEmpty()) return;
+    var row = rows.getFirst();
+    Reading reading;
+    try {
+      reading =
+          client
+              .post()
+              .uri("/ocr")
+              .contentType(MediaType.APPLICATION_JSON)
+              .body(Map.of("image", row.get("jpeg")))
+              .retrieve()
+              .body(Reading.class);
+    } catch (org.springframework.web.client.RestClientException error) {
+      reading = null;
+    }
+    // Only complete the exact capture we read. An unavailable model permits manual review.
+    db.sql(
+            """
+        update inventory_slot set state='REVIEW',ocr=?,model=?
+        where run_id=? and event_id=? and state='PENDING'
+        """)
+        .params(
+            reading == null ? "" : reading.text(),
+            reading == null ? "" : reading.model(),
+            row.get("run_id"),
+            row.get("event_id"))
+        .update();
+  }
 }
