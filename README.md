@@ -44,15 +44,26 @@ Mật khẩu được sinh riêng trên máy trong lần đầu chạy script. M
 
 Chạy `docker compose --profile ai up --build -d --wait` để bật cả PaddleOCR. Đăng nhập **canbo** rồi mở **Kiểm kê nghĩa trang**. Máy đang dùng cổng 18080 có thể mở [trang kiểm kê](http://localhost:18080/kiem-ke) sau khi đăng nhập. Phần này chỉ dùng dữ liệu mô phỏng, không cần thiết bị ngoài.
 
-1. Giữ **Tôi trực tiếp quét**, bấm **Tạo phiên** rồi **Bắt đầu quét**. Video đầu dài 16 giây. Giữ tab ở phía trước để Chrome xử lý đủ khung hình.
+### Nhận diện bia trực tiếp
+
+1. Chọn **Tôi trực tiếp quét** rồi **Tạo phiên**. Giữ chế độ mặc định **AI nhận diện bia**. Chọn **Video bia mô phỏng** và bấm **Bắt đầu quét**. Không cần thẻ QR. Có thể dùng [video mẫu](apps/web/public/the-kiem-ke/bia-mo-phong.webm) dưới dạng tệp trên máy.
+2. Mỗi lần đưa một bia đứng vào khung hình, nhìn gần chính diện, cao hơn nửa khung. Giữ ổn định khoảng một giây. Trình duyệt tự khoanh vùng và tạm dừng khi có ảnh rõ. Mở [bia mô phỏng](apps/web/public/the-kiem-ke/bia-mau.png) trên màn hình khác nếu muốn thử webcam.
+3. Xem phần ảnh cắt rồi chọn ô thực tế trên sơ đồ. Bấm **Lưu ảnh bia** để gửi ảnh cho máy chủ, hoặc **Bỏ qua**. Với webcam, máy tự tắt luồng khi đã chọn được khung hình. Bấm quét lần nữa để mở lại. Với video, trình phát tiếp tục sau khi bạn chọn.
+4. Chọn ô vừa lưu. So bản nháp PaddleOCR với ảnh, chỉ ghi phần chữ đọc rõ vào **Chữ đã đối chiếu trên bia** trước khi duyệt. Để trống nếu chỉ xác nhận ảnh. Bản đọc tự động được giữ riêng. Yêu cầu quét lại nếu thiếu chữ hoặc sai vị trí.
+
+Video có ba bia tổng hợp. Trong kịch bản một khu sáu ô, bạn có thể dùng ba ô để trình diễn rồi tiếp tục những ô còn lại với tư liệu mẫu khác. AI không tự gán vị trí hay nhận dạng danh tính. Hai ảnh khác nhau có thể cùng chụp một bia, vì vậy người quét phải đối chiếu sơ đồ. Xem [thiết kế và kết quả thử nghiệm](docs/kiem-ke.md).
+
+### Kiểm tra lại bằng thẻ QR
+
+1. Giữ **Tôi trực tiếp quét**, bấm **Tạo phiên**, chuyển sang **Quét thẻ QR** rồi **Bắt đầu quét**. Video đầu dài 16 giây. Giữ tab ở phía trước để Chrome xử lý đủ khung hình.
 2. Xem sơ đồ và nhật ký. A02 đi qua hai lần nhưng chỉ tính một ô. A03 đọc được QR, chữ bị mờ. A06 chưa xuất hiện. Mục tiêu là **4/6 ảnh rõ, 0/6 đã duyệt**.
 3. Chọn **Video quét bù**, bấm **Bắt đầu quét** trong cùng phiên. Quét bù A03 và A06 để đạt **6/6 ảnh rõ**.
 4. Chọn từng ô. So vùng ảnh, mã QR và chữ PaddleOCR đọc. Nếu chưa đủ căn cứ, bấm **Yêu cầu quét lại** và đưa thẻ đó qua camera lần nữa. Chỉ duyệt khi đã đối chiếu. Nếu mô hình không hoạt động, kiểm tra bằng mắt. Chọn **Đóng phiên** sau sáu lần duyệt. Phiên đã đóng chỉ cho xem.
 5. Để thử hai vai trò, tạo phiên khác với **Giao tình nguyện viên**. Mở một trình duyệt riêng, đăng nhập **tinhnguyen**, chọn đúng mã phiên và quét. Tài khoản tạo phiên theo dõi tín hiệu, duyệt ảnh và đóng phiên.
 
-**Webcam và video riêng.** Dùng Chrome trên localhost. Mở [sáu thẻ mẫu](apps/web/public/the-kiem-ke) trên điện thoại hoặc in ra giấy. Trong mục **Cách dùng webcam và thẻ mẫu** cũng có từng thẻ. Để QR bên trái, mã chữ bên phải, giữ trọn thẻ tương đối thẳng khoảng một giây. Chọn **Webcam** và chỉ cấp quyền camera khi muốn thử. Nút **Dừng** tắt luồng. Có thể quay trước thẻ rồi chọn **Video trên máy**. Video bất kỳ không có thẻ phù hợp sẽ không tạo kết quả.
+**Webcam và video ở chế độ QR.** Dùng Chrome trên localhost. Mở [sáu thẻ mẫu](apps/web/public/the-kiem-ke) trên điện thoại hoặc in ra giấy. Trong mục **Cách dùng webcam và thẻ mẫu** cũng có từng thẻ. Để QR bên trái, mã chữ bên phải, giữ trọn thẻ tương đối thẳng khoảng một giây. Chọn **Webcam** và chỉ cấp quyền camera khi muốn thử. Nút **Dừng** tắt luồng. Có thể quay trước thẻ rồi chọn **Video trên máy**.
 
-**Dữ liệu và giới hạn.** Không quay người, hồ sơ thật hay giấy tờ. Video và âm thanh không được gửi lên API. Máy chủ lưu vùng chữ nhỏ của thẻ và nhật ký trong PostgreSQL cục bộ. Khi kết nối gián đoạn, giữ nguyên trang đến khi hết lượt chờ gửi. Rời trang có thể làm mất lượt chưa đồng bộ. Đây là thử nghiệm kiểm kê theo sơ đồ có sẵn. Ảnh thiếu không cho phép suy luận về mộ hoặc danh tính. [Cách xử lý và kiểm thử](docs/kiem-ke.md)
+**Dữ liệu và giới hạn.** Không quay người, hồ sơ thật hay giấy tờ. Video ở lại trên máy và ứng dụng không yêu cầu micro. Máy chủ cục bộ lưu ảnh cắt, bản đọc, nội dung đã đối chiếu nếu có và nhật ký. Khi kết nối gián đoạn, giữ nguyên trang đến khi hết lượt chờ gửi. Rời trang có thể làm mất lượt chưa đồng bộ. Đây là thử nghiệm kiểm kê theo sơ đồ có sẵn. Ảnh thiếu không cho phép suy luận về mộ hoặc danh tính.
 
 ## Kịch bản mở rộng
 
