@@ -30,9 +30,16 @@ public class InventoryApi {
       @NotNull @Pattern(regexp = "A0[1-6]") String position,
       @NotNull @Pattern(regexp = "DEMO|EXTRA|CAMERA|FILE") String source,
       @NotNull @Min(0) @Max(1000000) Integer sharpness,
-      @NotBlank @Size(max = 60000) String jpeg) {}
+      @NotBlank @Size(max = 60000) String jpeg,
+      @Pattern(regexp = "QR|HOG_MLP_V1") String detection,
+      Double score) {
+    boolean visual() {
+      return "HOG_MLP_V1".equals(detection);
+    }
+  }
 
-  public record Decision(@NotNull UUID event, @NotNull Boolean approve) {}
+  public record Decision(
+      @NotNull UUID event, @NotNull Boolean approve, @Size(max = 1200) String inscription) {}
 
   private boolean officer(Authentication a) {
     boolean staff = role(a, "OFFICER");
@@ -102,15 +109,22 @@ public class InventoryApi {
     operator(a, id);
   }
 
-  private void validateCrop(String jpeg) {
+  private void validateCrop(Scan input) {
+    boolean visual = input.visual();
+    Double score = input.score();
+    if (visual != (score != null)
+        || (score != null && (!Double.isFinite(score) || score < 0 || score > 1))) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    }
     try {
-      byte[] bytes = Base64.getDecoder().decode(jpeg);
+      byte[] bytes = Base64.getDecoder().decode(input.jpeg());
       try (var data = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
         var reader = ImageIO.getImageReadersByFormatName("JPEG").next();
         try {
           reader.setInput(data);
-          if (reader.getWidth(0) == 288 && reader.getHeight(0) == 136 && reader.read(0) != null)
-            return;
+          if (reader.getWidth(0) == (visual ? 320 : 288)
+              && reader.getHeight(0) == (visual ? 400 : 136)
+              && reader.read(0) != null) return;
         } finally {
           reader.dispose();
         }
@@ -134,7 +148,7 @@ public class InventoryApi {
       if (!previous.get().equals(input.position())) conflict("Mã lượt đã dùng");
       return;
     }
-    validateCrop(input.jpeg());
+    validateCrop(input);
     var state =
         db.sql("select state from inventory_slot where run_id=? and position=?")
             .params(id, input.position())
@@ -145,7 +159,7 @@ public class InventoryApi {
     boolean blur = input.sharpness() < 80;
     String outcome = duplicate ? "DUPLICATE" : blur ? "BLUR" : "CLEAR";
     db.sql(
-            "insert into inventory_event(run_id,id,position,actor,source,sharpness,outcome) values(?,?,?,?,?,?,?)")
+            "insert into inventory_event(run_id,id,position,actor,source,sharpness,outcome,detection,detector_score) values(?,?,?,?,?,?,?,?,?)")
         .params(
             id,
             input.id(),
@@ -153,7 +167,9 @@ public class InventoryApi {
             a.getName(),
             input.source(),
             input.sharpness(),
-            outcome)
+            outcome,
+            input.visual() ? "HOG_MLP_V1" : "QR",
+            input.score())
         .update();
     if (!duplicate)
       db.sql(
@@ -180,10 +196,16 @@ public class InventoryApi {
             .params(state, id, input.event())
             .update();
     if (changed != 1) conflict("Cần kiểm tra lại ảnh hiện hành");
-    db.sql(
-            "update inventory_event set decision=?,reviewed_by=?,reviewed_at=now() where run_id=? and id=?")
-        .params(state, a.getName(), id, input.event())
-        .update();
+    String text = input.inscription() == null ? "" : input.inscription().strip();
+    if (text.indexOf(0) >= 0 || !input.approve() && !text.isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    }
+    int reviewed =
+        db.sql(
+                "update inventory_event set decision=?,reviewed_by=?,reviewed_at=now(),inscription=nullif(?, '') where run_id=? and id=? and (detection='HOG_MLP_V1' or ?='')")
+            .params(state, a.getName(), text, id, input.event(), text)
+            .update();
+    if (reviewed != 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
   }
 
   @Transactional
