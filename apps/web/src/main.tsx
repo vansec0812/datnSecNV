@@ -14,7 +14,7 @@ import {
 } from "@tanstack/react-query";
 import { Lotus } from "./components/Lotus";
 import { LogOut } from "lucide-react";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { api, ApiError, type User } from "./api";
 import { Welcome } from "./welcome";
 import { NewCase } from "./workspace";
@@ -35,6 +35,7 @@ import "./home.css";
 import { Official } from "./components/Official";
 import { Preservation } from "./features/Preservation";
 
+const Inventory = lazy(() => import("./features/inventory/Inventory"));
 const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: 0 } },
 });
@@ -92,7 +93,7 @@ function Portal() {
           <Welcome
             onLogin={async () => {
               client.clear();
-              go("/");
+              if (window.location.pathname !== "/kiem-ke") go("/");
               await me.refetch();
             }}
           />
@@ -151,6 +152,18 @@ function Portal() {
               element={
                 user.role === "OFFICER" ? (
                   <Preservation />
+                ) : (
+                  <Navigate to="/" replace />
+                )
+              }
+            />
+            <Route
+              path="/kiem-ke"
+              element={
+                user.role === "OFFICER" || user.role === "VOLUNTEER" ? (
+                  <Suspense fallback={<p>Đang mở sổ kiểm kê…</p>}>
+                    <Inventory user={user} />
+                  </Suspense>
                 ) : (
                   <Navigate to="/" replace />
                 )

@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Newspaper,
   Thermometer,
+  ScanLine,
   FolderHeart,
   UsersRound,
   ClipboardList,
@@ -49,6 +50,12 @@ export function DeskShell({
               Công việc hỗ trợ
             </NavLink>
           )}
+          {(user.role === "OFFICER" || user.role === "VOLUNTEER") && (
+            <NavLink to="/kiem-ke">
+              <ScanLine size={18} />
+              Kiểm kê nghĩa trang
+            </NavLink>
+          )}
           {user.role === "OFFICER" && (
             <NavLink to="/bao-quan">
               <Thermometer size={18} />
@@ -71,15 +78,17 @@ export function DeskShell({
       <main className="desk-content" id="noi-dung">
         <div className="desk-crumb">
           Về Nhà <span>/</span>{" "}
-          {pathname === "/thong-bao"
-            ? "Tin và hướng dẫn"
-            : pathname === "/bao-quan"
-              ? "Bảo quản tư liệu"
-              : pathname.startsWith("/cong-viec")
-                ? "Công việc hỗ trợ"
-                : pathname === "/theo-doi"
-                  ? "Quyền theo dõi"
-                  : "Quản lý hồ sơ"}
+          {pathname === "/kiem-ke"
+            ? "Kiểm kê nghĩa trang"
+            : pathname === "/thong-bao"
+              ? "Tin và hướng dẫn"
+              : pathname === "/bao-quan"
+                ? "Bảo quản tư liệu"
+                : pathname.startsWith("/cong-viec")
+                  ? "Công việc hỗ trợ"
+                  : pathname === "/theo-doi"
+                    ? "Quyền theo dõi"
+                    : "Quản lý hồ sơ"}
         </div>
         {children}
       </main>

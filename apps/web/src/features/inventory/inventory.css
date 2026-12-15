@@ -1,0 +1,355 @@
+.inventory {
+  max-width: 1250px;
+  margin: auto;
+  font-size: 15px;
+}
+.inventory h1 {
+  font-size: clamp(31px, 3vw, 42px);
+  letter-spacing: -1px;
+  margin-bottom: 4px;
+}
+.inventory h2 {
+  font-size: 25px;
+  margin-bottom: 10px;
+}
+.inventory p {
+  margin: 0;
+  color: #536459;
+}
+.inventory button {
+  min-height: 42px;
+  cursor: pointer;
+}
+.inventory button:disabled {
+  cursor: default;
+}
+.inventory select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  padding: 10px 8px;
+}
+.inv-head,
+.inv-controls,
+.inv-line,
+.inv-switch,
+.inv-finish,
+.inv-line span,
+.inv-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.inv-head,
+.inv-line,
+.inv-finish {
+  justify-content: space-between;
+}
+.inv-head {
+  border-bottom: 1px solid #c8d2c8;
+  padding-bottom: 18px;
+}
+.inv-switch {
+  margin: 18px 0 12px;
+}
+.inv-switch select {
+  font-weight: 600;
+}
+.inv-line {
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+.inv-line span {
+  gap: 6px;
+  color: #506359;
+}
+.inv-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(340px, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  overflow: hidden;
+}
+.inv-source,
+.inv-map,
+.inv-summary {
+  padding: clamp(14px, 1.6vw, 25px);
+  min-width: 0;
+}
+.inv-source,
+.inv-summary {
+  background: #fafbf7;
+  border-right: 1px solid var(--line);
+}
+.inv-summary,
+.inv-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+.inv-summary h2,
+.inv-empty h2 {
+  margin: 8px 0;
+}
+.inv-empty {
+  padding: 42px 15px;
+  background: white;
+  border: 1px solid var(--line);
+  margin-top: 20px;
+}
+.inv-empty p {
+  max-width: 52ch;
+}
+.inv-empty img {
+  max-width: min(360px, 100%);
+  margin-top: 18px;
+}
+.inv-view {
+  position: relative;
+  background: #14352e;
+  aspect-ratio: 16/9;
+  border-radius: 4px;
+  margin: 14px 0 10px;
+  overflow: hidden;
+}
+.inv-view video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+}
+.inv-slate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  color: #fcfaf2;
+  background: radial-gradient(ellipse at 50% 100%, #235244, #132f28);
+}
+.inv-slate:after {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border: 1px solid #d4e7d136;
+}
+.inv-slate strong {
+  font-size: clamp(16px, 1.4vw, 21px);
+}
+.inv-slate span {
+  font-size: 13px;
+  color: #c9ddd2;
+}
+.inv-slate svg {
+  color: #e9c695;
+}
+.inv-source .inv-controls select {
+  flex: 1;
+  min-width: 140px;
+}
+.inv-source p,
+.inv-finish p,
+.inv-review p {
+  font-size: 14px;
+}
+.inventory summary {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--green);
+  cursor: pointer;
+  padding: 10px 0;
+}
+.inv-links {
+  margin: 10px 0;
+  gap: 16px;
+}
+.inv-secondary {
+  background: white;
+  color: var(--green);
+  border: 1px solid #bccbc0;
+}
+.inv-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 17px;
+  font-size: 14px;
+  color: #556459;
+}
+.inv-stats b {
+  display: block;
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1.25;
+}
+.inv-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0;
+}
+.inv-slots button {
+  flex-direction: column;
+  padding: 14px 1px;
+  gap: 6px;
+  border: 1px dashed #a9b6ab;
+  background: #f6f7f3;
+  color: #51635b;
+  min-height: 83px;
+}
+.inv-slots button[data-state] {
+  background: #e7f1eb;
+  color: #194d39;
+  border: 1px solid #adcbb9;
+}
+.inv-slots button[data-state="BLUR"],
+.inv-slots button[data-state="RETAKE"] {
+  background: #fff1db;
+  border-color: #d8ad68;
+  color: #80470a;
+}
+.inv-slots button[data-state="APPROVED"] {
+  background: #1d5141;
+  color: white;
+}
+.inv-slots button[aria-pressed="true"] {
+  outline: 2px solid #245445;
+  outline-offset: 2px;
+}
+.inv-slots button b {
+  font-size: 20px;
+}
+.inv-slots button span {
+  font-size: 13px;
+}
+.inv-next {
+  font-size: 14px;
+  color: #554832;
+}
+.inv-review {
+  display: grid;
+  grid-template-columns: 165px 1fr auto;
+  gap: 18px;
+  align-items: center;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.inv-preview {
+  border: 1px solid var(--line);
+  background: #f6f7f4;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 288/136;
+  color: #66776c;
+  font-size: 24px;
+}
+.inv-preview img {
+  width: 100%;
+  display: block;
+}
+.inv-review h2 {
+  font-size: 22px;
+  margin: 0 0 5px;
+}
+.inv-decisions {
+  display: grid;
+  gap: 7px;
+}
+.inv-log {
+  margin-top: 16px;
+  border-top: 1px solid #ccd4ca;
+}
+.inv-log > div {
+  display: grid;
+  grid-template-columns: 55px 1fr 1fr auto;
+  border-top: 1px solid #dee3db;
+  padding: 10px 0;
+  font-size: 14px;
+  gap: 5px;
+}
+@media (max-width: 1100px) {
+  .inv-review {
+    grid-template-columns: 120px 1fr;
+  }
+  .inv-decisions {
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 1020px) {
+  .inv-grid {
+    grid-template-columns: 1fr;
+  }
+  .inv-source,
+  .inv-summary {
+    border: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .inv-view {
+    max-height: 325px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 600px) {
+  .inventory button {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .inv-review {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .inv-preview {
+    max-width: 190px;
+  }
+  .inv-slots button {
+    padding: 9px 1px;
+  }
+  .inv-stats {
+    gap: 12px;
+  }
+  .inv-slots button span {
+    font-size: 12px;
+  }
+  .inv-switch select {
+    flex: 1;
+    min-width: 185px;
+  }
+  .inv-log > div {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .inv-slate {
+    gap: 2px;
+  }
+  .inv-slate:after {
+    inset: 6%;
+  }
+  .inv-head .inv-controls {
+    width: 100%;
+  }
+  .inv-head select {
+    flex: 1;
+    min-width: 150px;
+  }
+  .inv-source .inv-controls button {
+    flex-grow: 1;
+  }
+  .inv-finish p {
+    flex: 1;
+    min-width: 165px;
+  }
+}
