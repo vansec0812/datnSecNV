@@ -2,6 +2,8 @@ import { useState, useRef, useEffect } from "react";
 import { Camera as CameraIcon, Play, Square, Film } from "lucide-react";
 import { post, ApiError } from "../../api";
 import { scanVideo, type Capture, type Source } from "./scanner";
+import { scanStone, type Candidate } from "./visualScan";
+import type { Box } from "./stoneDetector";
 
 const options: Record<Source, string> = {
   DEMO: "Video lượt đầu",
@@ -14,16 +16,23 @@ type Props = {
   path: string;
   updated: () => void;
   busy: (value: boolean) => void;
+  positions: string[];
+  focus: (position: string) => void;
 };
 
-export function Camera({ path, updated, busy }: Props) {
+const visualHint =
+  "Để một bia đứng chiếm hơn nửa chiều cao khung. Khi ảnh rõ, chọn ô để lưu.";
+export function Camera({ path, updated, busy, positions, focus }: Props) {
   const video = useRef<HTMLVideoElement>(null);
+  const [visual, setVisual] = useState(true);
+  const [box, setBox] = useState<Box>();
+  const [candidate, setCandidate] = useState<Candidate>();
+  const [position, setPosition] = useState("");
+  const [ratio, setRatio] = useState(16 / 9);
   const [source, choose] = useState<Source>("DEMO");
   const [file, setFile] = useState<File>();
   const [active, setActive] = useState(false);
-  const [hint, setHint] = useState(
-    "Lượt đầu dài 16 giây. Hệ thống tự chọn ảnh từ video.",
-  );
+  const [hint, setHint] = useState(visualHint);
   const [count, setCount] = useState(0);
   const [warning, warn] = useState("");
   const queue = useRef<Capture[]>([]);
@@ -87,8 +96,46 @@ export function Camera({ path, updated, busy }: Props) {
 
   function stop(message: string) {
     cancel.current();
+    setBox(undefined);
+    setCandidate(undefined);
+    setPosition("");
     setActive(false);
     setHint(message);
+  }
+
+  function enqueue(item: Capture) {
+    queue.current.push(item);
+    setCount(queue.current.length);
+  }
+
+  function review(save: boolean) {
+    if (!candidate) return;
+    if (save) {
+      if (!positions.includes(position)) return;
+      enqueue({
+        ...candidate,
+        id: crypto.randomUUID(),
+        position,
+        source,
+        detection: "HOG_MLP_V1",
+      });
+      focus(position);
+    }
+    setCandidate(undefined);
+    setPosition("");
+    setBox(undefined);
+    if (source === "CAMERA") {
+      stop(
+        save
+          ? "Đã chọn ảnh. Bấm bắt đầu quét để mở lại webcam."
+          : "Đã bỏ qua. Webcam đã tắt.",
+      );
+      return;
+    }
+    setHint("Đang tìm bia tiếp theo…");
+    void video
+      .current!.play()
+      .catch(() => stop("Không thể tiếp tục phát. Hãy mở lại video."));
   }
 
   async function start() {
@@ -129,26 +176,36 @@ export function Camera({ path, updated, busy }: Props) {
         el.src =
           url ??
           "/the-kiem-ke/" +
-            (source === "DEMO" ? "luot-dau" : "quet-bu") +
+            (visual
+              ? "bia-mo-phong"
+              : source === "DEMO"
+                ? "luot-dau"
+                : "quet-bu") +
             ".webm";
       }
       await el.play();
       if (disposed) return;
-      setHint(instructions);
+      setRatio(el.videoWidth / el.videoHeight);
+      setHint(visual ? visualHint : instructions);
       const ping = () => {
         void post(path + "/ping", {}).catch(() => {});
       };
       ping();
       timer = window.setInterval(ping, 4500);
-      endScan = scanVideo(
-        el,
-        source,
-        (item) => {
-          queue.current.push(item);
-          setCount(queue.current.length);
-        },
-        setHint,
-      );
+      endScan = visual
+        ? scanStone(
+            el,
+            setBox,
+            (item) => {
+              setCandidate(item);
+              if (stream) {
+                stream.getTracks().forEach((track) => track.stop());
+                window.clearInterval(timer);
+              }
+            },
+            setHint,
+          )
+        : scanVideo(el, source, enqueue, setHint);
     } catch {
       if (!disposed)
         stop(
@@ -160,6 +217,24 @@ export function Camera({ path, updated, busy }: Props) {
   }
   return (
     <section className="inv-source">
+      <div className="vision-modes" role="group" aria-label="Cách nhận diện">
+        {[true, false].map((mode) => (
+          <button
+            type="button"
+            key={String(mode)}
+            disabled={active || count > 0}
+            aria-pressed={visual === mode}
+            onClick={() => {
+              setVisual(mode);
+              choose("DEMO");
+              setFile(undefined);
+              setHint(mode ? visualHint : "Dùng thẻ QR mẫu để tự điền vị trí.");
+            }}
+          >
+            {mode ? "AI nhận diện bia" : "Quét thẻ QR"}
+          </button>
+        ))}
+      </div>
       <div className="inv-controls">
         <select
           disabled={active}
@@ -169,21 +244,25 @@ export function Camera({ path, updated, busy }: Props) {
             const value = e.target.value as Source;
             choose(value);
             setHint(
-              value === "CAMERA"
-                ? "Chỉ bật webcam khi bạn bấm bắt đầu. Không sử dụng micro."
-                : value === "FILE"
-                  ? instructions
-                  : value === "EXTRA"
-                    ? "Quét bù hai vị trí A03 và A06."
-                    : "Lượt đầu dài 16 giây. Hệ thống tự chọn ảnh từ video.",
+              visual
+                ? visualHint
+                : value === "CAMERA"
+                  ? "Chỉ bật webcam khi bạn bấm bắt đầu. Không sử dụng micro."
+                  : value === "FILE"
+                    ? instructions
+                    : value === "EXTRA"
+                      ? "Quét bù hai vị trí A03 và A06."
+                      : "Lượt đầu dài 16 giây. Hệ thống tự chọn ảnh từ video.",
             );
           }}
         >
-          {Object.entries(options).map(([key, title]) => (
-            <option key={key} value={key}>
-              {title}
-            </option>
-          ))}
+          {Object.entries(options)
+            .filter(([key]) => !visual || key !== "EXTRA")
+            .map(([key, title]) => (
+              <option key={key} value={key}>
+                {key === "DEMO" && visual ? "Video bia mô phỏng" : title}
+              </option>
+            ))}
         </select>
         {active ? (
           <button
@@ -208,27 +287,54 @@ export function Camera({ path, updated, busy }: Props) {
       </div>
       {source === "FILE" && (
         <input
-          aria-label="Chọn video chứa thẻ mẫu"
+          aria-label={visual ? "Chọn video có bia" : "Chọn video chứa thẻ mẫu"}
           type="file"
           disabled={active}
           accept="video/*"
           onChange={(e) => setFile(e.target.files?.[0])}
         />
       )}
-      <div className="inv-view">
+      <div
+        className="inv-view"
+        style={
+          active && visual
+            ? { aspectRatio: String(ratio), maxHeight: "none" }
+            : undefined
+        }
+      >
         <video
           ref={video}
           muted
           playsInline
-          onEnded={() =>
-            stop("Đã hết video. Kiểm tra sơ đồ và quét bù nếu cần.")
-          }
+          onEnded={() => {
+            if (source !== "CAMERA")
+              stop("Đã hết video. Kiểm tra sơ đồ và quét bù nếu cần.");
+          }}
           onError={() => {
             if (active && video.current?.getAttribute("src"))
               stop("Tệp không đọc được. Chọn một video khác.");
           }}
         />
-        {!active && (
+        {active && visual && box && (
+          <div
+            className="vision-box"
+            aria-label="Vùng bia được phát hiện"
+            style={{
+              left: box.x * 100 + "%",
+              top: box.y * 100 + "%",
+              width: box.width * 100 + "%",
+              height: box.height * 100 + "%",
+            }}
+          />
+        )}
+        {!active && visual && source === "DEMO" && (
+          <img
+            className="vision-poster"
+            src="/the-kiem-ke/bia-mau.png"
+            alt="Bia mô phỏng không có QR"
+          />
+        )}
+        {!active && !(visual && source === "DEMO") && (
           <div className="inv-slate">
             {source === "CAMERA" ? (
               <CameraIcon size={34} />
@@ -237,40 +343,94 @@ export function Camera({ path, updated, busy }: Props) {
             )}
             <strong>{options[source]}</strong>
             <span>
-              {source === "CAMERA" || source === "FILE"
-                ? "Dùng thẻ mô phỏng của Về Nhà"
-                : "Khu A · " + (source === "DEMO" ? "16 giây" : "5 giây")}
+              {visual
+                ? "Một bia đứng, nhìn gần chính diện"
+                : source === "CAMERA" || source === "FILE"
+                  ? "Dùng thẻ mô phỏng của Về Nhà"
+                  : "Khu A · " + (source === "DEMO" ? "16 giây" : "5 giây")}
             </span>
           </div>
         )}
       </div>
       <p role="status">{hint}</p>
+      {candidate && (
+        <div className="vision-candidate">
+          <img
+            alt="Ảnh bia chờ xác nhận"
+            src={"data:image/jpeg;base64," + candidate.jpeg}
+          />
+          <div>
+            <label>
+              Vị trí trên sơ đồ
+              <select
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+              >
+                <option value="">Chọn ô…</option>
+                {positions.map((code) => (
+                  <option key={code}>{code}</option>
+                ))}
+              </select>
+            </label>
+            {!positions.length && <p>Các ô đều có ảnh. Hãy xem lại sơ đồ.</p>}
+            <div className="inv-controls">
+              <button
+                disabled={!positions.includes(position)}
+                onClick={() => review(true)}
+              >
+                Lưu ảnh bia
+              </button>
+              <button className="inv-secondary" onClick={() => review(false)}>
+                Bỏ qua
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {count > 0 && <p>Chờ gửi {count} lượt. Đừng đóng trang.</p>}
       {warning && <p role="alert">{warning}</p>}
-      <details>
-        <summary>Cách dùng webcam và thẻ mẫu</summary>
-        <p>
-          Mở thẻ trên điện thoại hoặc in trên giấy. Để thẻ thẳng, QR bên trái và
-          mã chữ bên phải. Đưa từng thẻ gần camera rồi rút ra trước khi đổi thẻ.
-          Video tự chọn cũng cần có các thẻ này.
-        </p>
-        <div className="inv-links">
-          {[1, 2, 3, 4, 5, 6].map((i) => (
-            <a
-              target="_blank"
-              rel="noreferrer"
-              key={i}
-              href={"/the-kiem-ke/A0" + i + ".png"}
-            >
-              A0{i}
-            </a>
-          ))}
-        </div>
-        <p>
-          Chỉ dùng thẻ giả lập. Máy chủ lưu vùng chữ cạnh QR để kiểm tra. Video
-          ở lại trên máy.
-        </p>
-      </details>
+      {visual ? (
+        <details>
+          <summary>Hướng dẫn quét bia không cần QR</summary>
+          <p>
+            Video mẫu có ba bia. Từng bia xuất hiện riêng để bạn kiểm tra vùng
+            chữ và chọn ô theo sơ đồ. Chọn Bỏ qua nếu AI khoanh sai. Camera tự
+            tắt khi đã lấy được ảnh.
+          </p>
+          <p>
+            Chỉ dùng hình được phép xử lý. Máy chủ nhận ảnh cắt sau khi bạn bấm
+            lưu. AI không tự xác định danh tính hoặc vị trí.
+          </p>
+          <a href="/the-kiem-ke/bia-mau.png" target="_blank" rel="noreferrer">
+            Mở bia mẫu để thử webcam
+          </a>
+        </details>
+      ) : (
+        <details>
+          <summary>Cách dùng webcam và thẻ mẫu</summary>
+          <p>
+            Mở thẻ trên điện thoại hoặc in trên giấy. Để thẻ thẳng, QR bên trái
+            và mã chữ bên phải. Đưa từng thẻ gần camera rồi rút ra trước khi đổi
+            thẻ. Video tự chọn cũng cần có các thẻ này.
+          </p>
+          <div className="inv-links">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <a
+                target="_blank"
+                rel="noreferrer"
+                key={i}
+                href={"/the-kiem-ke/A0" + i + ".png"}
+              >
+                A0{i}
+              </a>
+            ))}
+          </div>
+          <p>
+            Chỉ dùng thẻ giả lập. Máy chủ lưu vùng chữ cạnh QR để kiểm tra.
+            Video ở lại trên máy.
+          </p>
+        </details>
+      )}
     </section>
   );
 }

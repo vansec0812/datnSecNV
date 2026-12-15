@@ -7,6 +7,8 @@ export interface Capture {
   sharpness: number;
   jpeg: string;
   source: Source;
+  detection?: "HOG_MLP_V1";
+  score?: number;
 }
 
 function context(width: number, height: number) {

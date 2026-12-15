@@ -33,12 +33,14 @@ interface Observation {
   id: string;
   actor: string;
   source: Source;
+  detection: "QR" | "HOG_MLP_V1";
   position: string;
   outcome: keyof typeof outcomes;
   sharpness: number;
   received_at: string;
   decision?: "APPROVED" | "RETAKE";
   reviewed_by?: string;
+  inscription?: string;
 }
 interface RecordBook {
   run: Run;
@@ -123,10 +125,10 @@ export default function Inventory({ user }: { user: User }) {
           <h2>{staff ? "Bắt đầu kiểm kê khu A" : "Chưa có phiên được giao"}</h2>
           <p>
             {staff
-              ? "Tạo phiên, chạy video lượt đầu rồi kiểm tra các ô còn thiếu. Bạn có thể quét bù trước khi duyệt từng ảnh."
+              ? "Tạo phiên để phát hiện bia trên video hoặc webcam. Kiểm tra ảnh và chọn ô tương ứng trên sơ đồ."
               : "Khi cán bộ giao việc, phiên kiểm kê sẽ hiện ở đây."}
           </p>
-          <img alt="Thẻ mô phỏng A01" src="/the-kiem-ke/A01.png" />
+          <img alt="Bia mô phỏng không QR" src="/the-kiem-ke/bia-mau.png" />
         </div>
       ) : (
         <>
@@ -171,6 +173,7 @@ function Session({
   const client = useQueryClient();
   const path = base + "/" + id;
   const [focus, setFocus] = useState("A01");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const query = useQuery({
     queryKey: ["book", id],
     queryFn: () => api<RecordBook>(path),
@@ -184,11 +187,13 @@ function Session({
       type,
       event,
       approve,
+      inscription,
     }: {
       type: "review" | "close";
       event?: string;
       approve?: boolean;
-    }) => post(path + "/" + type, { event, approve }),
+      inscription?: string;
+    }) => post(path + "/" + type, { event, approve, inscription }),
     onSuccess: reload,
     onError: reload,
   });
@@ -211,7 +216,12 @@ function Session({
     .map((s) => s.position);
   const match = slot?.ocr?.trim().toUpperCase() === focus;
   function decide(approve: boolean) {
-    action.mutate({ type: "review", event: slot?.event_id, approve });
+    action.mutate({
+      type: "review",
+      event: slot?.event_id,
+      approve,
+      inscription: approve && slot ? drafts[slot.event_id]?.trim() : undefined,
+    });
   }
   return (
     <>
@@ -237,7 +247,13 @@ function Session({
       )}
       <div className="inv-grid">
         {operator && !closed ? (
-          <Camera path={path} updated={reload} busy={setBusy} />
+          <Camera
+            path={path}
+            updated={reload}
+            busy={setBusy}
+            positions={[...missing, ...redo]}
+            focus={setFocus}
+          />
         ) : (
           <div className="inv-summary">
             <ClipboardList size={32} />
@@ -297,7 +313,11 @@ function Session({
         <div className="inv-preview">
           {slot ? (
             <img
-              alt={"Vùng chữ " + focus}
+              alt={
+                (capture?.detection === "HOG_MLP_V1"
+                  ? "Ảnh bia "
+                  : "Vùng chữ ") + focus
+              }
               src={"data:image/jpeg;base64," + slot.jpeg}
             />
           ) : (
@@ -307,11 +327,16 @@ function Session({
         <div>
           <h2>Đối chiếu {focus}</h2>
           {!slot ? (
-            <p>Chưa có ảnh. Đưa thẻ {focus} vào khung quét.</p>
+            <p>
+              Chưa có ảnh của ô {focus}. Quét bia và xác nhận vị trí tương ứng.
+            </p>
           ) : (
             <>
               <p>
-                QR <b>{focus}</b> · Độ nét {capture?.sharpness} ·{" "}
+                {capture?.detection === "HOG_MLP_V1"
+                  ? "Bia do AI phát hiện · Ô đã chọn"
+                  : "QR"}{" "}
+                <b>{focus}</b> · Độ nét {capture?.sharpness} ·{" "}
                 {labels[slot.state]}
               </p>
               <p>
@@ -321,13 +346,42 @@ function Session({
                   "PaddleOCR đang đọc vùng chữ…"
                 ) : slot.ocr ? (
                   <>
-                    {slot.model} đọc <strong>{slot.ocr}</strong> ·{" "}
-                    {match ? "Khớp mã" : "Khác mã, hãy kiểm tra ảnh"}
+                    {slot.model} đọc{" "}
+                    <strong className="vision-ocr">{slot.ocr}</strong>
+                    {capture?.detection === "QR" &&
+                      (match ? " · Khớp mã" : " · Khác mã, hãy kiểm tra ảnh")}
                   </>
                 ) : (
                   "AI chưa đọc được. Hãy đối chiếu thủ công."
                 )}
               </p>
+              {owner &&
+                !closed &&
+                slot.state === "REVIEW" &&
+                capture?.detection === "HOG_MLP_V1" && (
+                  <label className="vision-transcript">
+                    Chữ đã đối chiếu trên bia
+                    <textarea
+                      rows={3}
+                      maxLength={1200}
+                      value={drafts[slot.event_id] ?? ""}
+                      disabled={action.isPending}
+                      onChange={(e) =>
+                        setDrafts({
+                          ...drafts,
+                          [slot.event_id]: e.target.value,
+                        })
+                      }
+                      placeholder="Chỉ ghi phần bạn đọc rõ. Để trống nếu chỉ duyệt ảnh."
+                    />
+                  </label>
+                )}
+              {capture?.inscription && (
+                <p>
+                  Chữ đã đối chiếu{" "}
+                  <strong className="vision-ocr">{capture.inscription}</strong>
+                </p>
+              )}
               {capture?.reviewed_by && (
                 <small>Người kiểm tra · {capture.reviewed_by}</small>
               )}
@@ -352,7 +406,7 @@ function Session({
       {action.error && <p role="alert">{action.error.message}</p>}
       <div className="inv-finish">
         <p>
-          Chỉ xác nhận việc kiểm kê thẻ mẫu. Kết quả không xác định danh tính
+          Chỉ xác nhận việc kiểm kê mô phỏng. Kết quả không xác định danh tính
           liệt sĩ.
         </p>
         {owner && !closed && (
@@ -374,7 +428,11 @@ function Session({
               {e.decision ? " · " + labels[e.decision] : ""}
             </span>
             <span>
-              {sources[e.source]} · {e.actor}
+              {e.detection === "HOG_MLP_V1" ? "Bia AI" : "QR"} ·{" "}
+              {e.detection === "HOG_MLP_V1" && e.source === "DEMO"
+                ? "Video mẫu"
+                : sources[e.source]}{" "}
+              · {e.actor}
             </span>
             <time>{date(e.received_at)}</time>
           </div>

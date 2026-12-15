@@ -52,6 +52,7 @@ test("Kiểm kê qua hai video, đồng bộ lại và duyệt đủ từng ô",
     }
     await route.continue();
   });
+  await button("Quét thẻ QR").click();
   await button("Bắt đầu quét").click();
   await expect(page.getByText(/Đã hết video/)).toBeVisible({ timeout: 40000 });
   await expect
@@ -193,6 +194,7 @@ test("Webcam mô phỏng, yêu cầu quét lại, tệp cục bộ và từ ch�
   });
   const play = page.getByRole("button", { name: "Bắt đầu quét" });
   const source = page.getByLabel("Nguồn hình");
+  await page.getByRole("button", { name: "Quét thẻ QR" }).click();
   await source.selectOption("CAMERA");
   await play.click();
   const third = page.locator(".inv-slots button").filter({ hasText: "A03" });
