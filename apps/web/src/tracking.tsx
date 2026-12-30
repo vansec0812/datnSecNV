@@ -25,8 +25,15 @@ export function Tracking({ user }: { user: User }) {
     },
   });
   const decide = useMutation({
-    mutationFn: ({ g, state }: { g: Grant; state: string }) =>
-      post("/theo-doi/" + g.case_id + "/" + g.username, { state }),
+    mutationFn: ({
+      g,
+      state,
+      note,
+    }: {
+      g: Grant;
+      state: string;
+      note: string;
+    }) => post("/theo-doi/" + g.case_id + "/" + g.username, { state, note }),
     onSuccess: refresh,
   });
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -71,33 +78,63 @@ export function Tracking({ user }: { user: User }) {
             <article className="grant" key={g.case_id + g.username}>
               <span className="pill">{labels[g.state]}</span>
               <h3>
-                {g.code} · {g.username}
+                {user.role === "OFFICER" ? (
+                  <Link to={"/ho-so/" + g.case_id}>{g.code}</Link>
+                ) : (
+                  g.code
+                )}
+                {user.role === "OFFICER" && " · " + g.name}
               </h3>
               <p>{g.reason}</p>
+              {g.note && g.state !== "REQUESTED" && (
+                <p>
+                  <small>Căn cứ xử lý · {g.note}</small>
+                </p>
+              )}
               {user.role === "OFFICER" && (
-                <div className="actions">
-                  {(g.state === "REQUESTED"
-                    ? ["GRANTED", "DENIED"]
-                    : g.state === "GRANTED"
-                      ? ["REVOKED"]
-                      : []
-                  ).map((s) => (
-                    <button
-                      type="button"
-                      key={s}
-                      disabled={decide.isPending}
-                      onClick={() => decide.mutate({ g, state: s })}
-                    >
-                      {
+                <form
+                  className="decide"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const button = (e.nativeEvent as SubmitEvent)
+                      .submitter as HTMLButtonElement;
+                    decide.mutate({
+                      g,
+                      state: button.value,
+                      note: String(new FormData(e.currentTarget).get("note")),
+                    });
+                  }}
+                >
+                  {["REQUESTED", "GRANTED"].includes(g.state) && (
+                    <label>
+                      Căn cứ xử lý
+                      <input name="note" required maxLength={400} />
+                    </label>
+                  )}
+                  <div className="actions">
+                    {(g.state === "REQUESTED"
+                      ? ["GRANTED", "DENIED"]
+                      : g.state === "GRANTED"
+                        ? ["REVOKED"]
+                        : []
+                    ).map((s) => (
+                      <button
+                        value={s}
+                        key={s}
+                        className={s === "GRANTED" ? undefined : "quiet"}
+                        disabled={decide.isPending}
+                      >
                         {
-                          GRANTED: "Cấp quyền",
-                          DENIED: "Từ chối",
-                          REVOKED: "Thu hồi",
-                        }[s]
-                      }
-                    </button>
-                  ))}
-                </div>
+                          {
+                            GRANTED: "Cấp quyền",
+                            DENIED: "Từ chối",
+                            REVOKED: "Thu hồi",
+                          }[s]
+                        }
+                      </button>
+                    ))}
+                  </div>
+                </form>
               )}
             </article>
           ))

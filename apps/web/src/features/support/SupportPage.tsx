@@ -91,11 +91,13 @@ function NewJob({
             Hồ sơ liên quan
             <select name="caseId" required>
               <option value="">Chọn hồ sơ</option>
-              {cases.data?.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} · {c.title}
-                </option>
-              ))}
+              {cases.data
+                ?.filter((c) => c.status !== "CLOSED")
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {c.title}
+                  </option>
+                ))}
             </select>
           </label>
         )}

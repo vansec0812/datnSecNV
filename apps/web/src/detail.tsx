@@ -1,6 +1,7 @@
 import { ProgressStrip } from "./components/ProgressStrip";
 import { DnaPanel } from "./features/dna/DnaPanel";
 import { AiPanel } from "./features/ai/AiPanel";
+import { Assignment, Leads, Notes, Requests } from "./features/CaseWork";
 import { useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ const next: Record<string, string[]> = {
   SUBMITTED: ["RECEIVED"],
   RECEIVED: ["REVIEW"],
   REVIEW: ["WAITING", "ANSWERED"],
-  ANSWERED: ["CLOSED"],
+  ANSWERED: ["CLOSED", "REVIEW"],
   CLOSED: ["REVIEW"],
 };
 function ProgressForm({
@@ -51,18 +52,33 @@ function ProgressForm({
       }}
     >
       <h2>
-        {user.role === "REPORTER" ? "Bổ sung thông tin" : "Cập nhật tiến độ"}
+        {user.role === "REPORTER"
+          ? "Bổ sung thông tin"
+          : info.status === "CLOSED"
+            ? "Mở lại hồ sơ"
+            : "Cập nhật tiến độ"}
       </h2>
-      <label>
-        Chuyển đến
-        <select name="status" key={allowed.join()}>
-          {allowed.map((s) => (
-            <option key={s} value={s}>
-              {labels[s]}
-            </option>
-          ))}
-        </select>
-      </label>
+      {allowed.length > 1 ? (
+        <label>
+          Chuyển đến
+          <select name="status" key={allowed.join()}>
+            {allowed.map((s) => (
+              <option key={s} value={s}>
+                {labels[s]}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <>
+          <input type="hidden" name="status" value={allowed[0]} />
+          {user.role === "OFFICER" && (
+            <p>
+              Bước tiếp theo <strong>{labels[allowed[0]]}</strong>
+            </p>
+          )}
+        </>
+      )}
       <label>
         {user.role === "OFFICER"
           ? "Nội dung phản hồi được chia sẻ"
@@ -74,7 +90,9 @@ function ProgressForm({
           onChange={(e) => setNote(e.target.value)}
         />
       </label>
-      <button disabled={change.isPending}>Lưu cập nhật</button>
+      <button disabled={change.isPending}>
+        {user.role === "REPORTER" ? "Gửi bổ sung" : "Lưu cập nhật"}
+      </button>
       {change.error && (
         <p role="alert">
           {change.error.message}{" "}
@@ -118,7 +136,17 @@ function Files({
       {info.files.length === 0 && <p>Chưa có tư liệu hiển thị.</p>}
       {info.files.map((f) => (
         <div className="file" key={f.id}>
-          <a href={"/api/tep/" + f.id}>{f.original_name}</a>
+          <div>
+            <a href={"/api/tep/" + f.id}>{f.original_name}</a>
+            <br />
+            <small>
+              {f.size_bytes < 1024 * 1024
+                ? Math.ceil(f.size_bytes / 1024) + " KB"
+                : (f.size_bytes / 1024 / 1024).toFixed(1).replace(".", ",") +
+                  " MB"}
+              {f.created_at && " · " + date(f.created_at)}
+            </small>
+          </div>
           {user.role === "OFFICER" && (
             <button
               className="link"
@@ -130,7 +158,7 @@ function Files({
           )}
         </div>
       ))}
-      {user.role !== "FAMILY" && (
+      {user.role !== "FAMILY" && info.status !== "CLOSED" && (
         <form onSubmit={submit}>
           <label>
             Tệp JPG, PNG hoặc PDF · tối đa 10 MB
@@ -175,7 +203,7 @@ export function CaseDetail({ user }: { user: User }) {
   return (
     <>
       <Link to="/">← Danh sách hồ sơ</Link>
-      <p className="eyebrow dark">{info.code}</p>
+      <p className="eyebrow dark case-code">{info.code}</p>
       <h1>{info.title}</h1>
       <p className="place">
         <MapPin size={16} />
@@ -203,12 +231,22 @@ export function CaseDetail({ user }: { user: User }) {
               ))}
             </ol>
           </section>
+          {user.role === "OFFICER" && <Notes info={info} refresh={refresh} />}
         </div>
         <aside>
-          <ProgressForm info={info} user={user} refresh={refresh} />
+          {user.role === "OFFICER" && (
+            <Assignment info={info} user={user} refresh={refresh} />
+          )}
+          {(user.role !== "OFFICER" ||
+            !info.assigned_to ||
+            info.assigned_to === user.username) && (
+            <ProgressForm info={info} user={user} refresh={refresh} />
+          )}
+          <Requests info={info} user={user} refresh={refresh} />
           <Files info={info} user={user} refresh={refresh} />
         </aside>
       </div>
+      {user.role === "OFFICER" && <Leads caseId={info.id} />}
       {(user.role === "OFFICER" || user.role === "FAMILY") && (
         <DnaPanel status={info.status} caseId={info.id} user={user} />
       )}
