@@ -276,7 +276,7 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 18px;
 }
-.desk-content form {
+.desk-content form:not(.panel) {
   margin-top: 12px;
 }
 .desk-content .file {
@@ -633,4 +633,151 @@ dialog .lotus {
     border: 1px solid var(--line);
     border-radius: 4px;
   }
+}
+.quiet {
+  background: white;
+  color: var(--green);
+  border-color: #aebfae;
+}
+.actions {
+  flex-wrap: wrap;
+}
+.bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--green);
+}
+.bell b {
+  position: absolute;
+  top: 3px;
+  right: 0;
+  min-width: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #862e24;
+  color: white;
+  font-size: 11px;
+  line-height: 19px;
+  text-align: center;
+}
+.inbox {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.inbox button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  justify-content: stretch;
+  text-align: left;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 8px;
+}
+.inbox li:first-child button {
+  border-top: 0;
+}
+.inbox button:hover {
+  background: #f6f8f3;
+}
+.inbox strong {
+  font-weight: 400;
+}
+.inbox [data-unread="true"] strong {
+  font-weight: 600;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-height: 44px;
+}
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.sub-block {
+  border-left: 3px solid #b9c7b7;
+  padding-left: 14px;
+  margin: 14px 0;
+}
+.due {
+  color: #6a4d1c;
+}
+.due[data-late="true"] {
+  color: #862e24;
+  font-weight: 600;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table-wrap td,
+.table-wrap th {
+  padding: 9px 10px 9px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.lead {
+  display: flex;
+  gap: 16px;
+}
+.lead img {
+  width: 130px;
+  max-height: 170px;
+  object-fit: contain;
+  object-position: top;
+  flex: none;
+}
+.lead > div {
+  min-width: 0;
+  flex: 1;
+}
+.lead[data-removed="true"] > div > strong {
+  text-decoration: line-through;
+}
+.inv-link {
+  margin: 14px 0;
+}
+.ship-IN_TRANSIT {
+  background: #e3eaf1;
+  color: #34526a;
+}
+.ship-QUARANTINED {
+  background: #f5e6c9;
+  color: #6a4d1c;
+}
+@media (max-width: 900px) {
+  .rail nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .rail nav a {
+    flex: none;
+  }
+}
+@media (max-width: 580px) {
+  .lead {
+    display: block;
+  }
+}
+.case-code {
+  margin: 14px 0 4px;
+}
+.desk form + .grant {
+  margin-top: 18px;
 }

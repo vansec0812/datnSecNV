@@ -33,7 +33,9 @@ import "./style.css";
 import "./desk.css";
 import "./home.css";
 import { Official } from "./components/Official";
-import { Preservation } from "./features/Preservation";
+import { Preservation } from "./features/iot/Preservation";
+import { InboxBell, InboxPage } from "./features/inbox/Inbox";
+import { AdminPage } from "./features/admin/AdminPage";
 
 const Inventory = lazy(() => import("./features/inventory/Inventory"));
 const client = new QueryClient({
@@ -65,14 +67,13 @@ function Portal() {
               Về Nhà
             </Link>
             <span className="mast-title">Không gian mô phỏng</span>
-            {user && (
-              <nav>
-                <button onClick={logout} aria-label="Đăng xuất">
-                  <span>{user.name}</span>
-                  <LogOut size={17} />
-                </button>
-              </nav>
-            )}
+            <nav>
+              <InboxBell user={user} />
+              <button onClick={logout} aria-label="Đăng xuất">
+                <span>{user.name}</span>
+                <LogOut size={17} />
+              </button>
+            </nav>
           </div>
         </header>
       )}
@@ -104,7 +105,9 @@ function Portal() {
             <Route
               path="/"
               element={
-                collaborator(user) ? (
+                user.role === "ADMIN" ? (
+                  <Navigate replace to="/quan-tri" />
+                ) : collaborator(user) ? (
                   <Navigate replace to="/cong-viec" />
                 ) : (
                   <QueuePage user={user} />
@@ -115,6 +118,17 @@ function Portal() {
               path="/gui-tin"
               element={
                 user.role === "REPORTER" ? <NewCase /> : <Navigate to="/" />
+              }
+            />
+            <Route path="/hop-viec" element={<InboxPage user={user} />} />
+            <Route
+              path="/quan-tri"
+              element={
+                user.role === "ADMIN" ? (
+                  <AdminPage user={user} />
+                ) : (
+                  <Navigate to="/" replace />
+                )
               }
             />
             <Route path="/ho-so/:id" element={<CaseDetail user={user} />} />
@@ -131,7 +145,7 @@ function Portal() {
             <Route
               path="/cong-viec"
               element={
-                user.role !== "REPORTER" ? (
+                user.role !== "REPORTER" && user.role !== "ADMIN" ? (
                   <SupportPage user={user} />
                 ) : (
                   <Navigate to="/" replace />
@@ -151,7 +165,7 @@ function Portal() {
               path="/bao-quan"
               element={
                 user.role === "OFFICER" ? (
-                  <Preservation />
+                  <Preservation user={user} />
                 ) : (
                   <Navigate to="/" replace />
                 )

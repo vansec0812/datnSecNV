@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -8,6 +8,8 @@ import {
   FolderHeart,
   UsersRound,
   ClipboardList,
+  Bell,
+  ShieldCheck,
 } from "lucide-react";
 import { type User } from "../api";
 export const collaborator = (u: User) =>
@@ -20,13 +22,25 @@ export function DeskShell({
   children: ReactNode;
 }) {
   const { pathname } = useLocation();
-  const employee = collaborator(user);
+  const nav = useRef<HTMLElement>(null);
+  // Trên điện thoại menu cuộn ngang, đưa mục đang mở vào giữa.
+  useEffect(() => {
+    const el = nav.current,
+      item = el?.querySelector<HTMLElement>(".active, .selected");
+    if (el && item)
+      el.scrollLeft =
+        item.offsetLeft -
+        el.offsetLeft -
+        (el.clientWidth - item.offsetWidth) / 2;
+  }, [pathname]);
+  const employee = collaborator(user),
+    admin = user.role === "ADMIN";
   return (
     <div className="desk">
       <aside className="rail">
         <div className="rail-caption">Không gian làm việc</div>
-        <nav aria-label="Điều hướng nghiệp vụ">
-          {!employee && (
+        <nav ref={nav} aria-label="Điều hướng nghiệp vụ">
+          {!employee && !admin && (
             <NavLink
               end
               to="/"
@@ -38,13 +52,13 @@ export function DeskShell({
               Danh sách hồ sơ
             </NavLink>
           )}
-          {user.role !== "REPORTER" && !employee && (
+          {(user.role === "OFFICER" || user.role === "FAMILY") && (
             <NavLink to="/theo-doi">
               <UsersRound size={18} />
               Quyền theo dõi
             </NavLink>
           )}
-          {user.role !== "REPORTER" && (
+          {user.role !== "REPORTER" && !admin && (
             <NavLink to="/cong-viec">
               <ClipboardList size={18} />
               Công việc hỗ trợ
@@ -59,9 +73,19 @@ export function DeskShell({
           {user.role === "OFFICER" && (
             <NavLink to="/bao-quan">
               <Thermometer size={18} />
-              Bảo quản tư liệu
+              Kho và vận chuyển
             </NavLink>
           )}
+          {admin && (
+            <NavLink to="/quan-tri">
+              <ShieldCheck size={18} />
+              Quản trị
+            </NavLink>
+          )}
+          <NavLink to="/hop-viec">
+            <Bell size={18} />
+            Hộp việc
+          </NavLink>
           <NavLink to="/thong-bao">
             <Newspaper size={18} />
             Tin và hướng dẫn
@@ -83,12 +107,16 @@ export function DeskShell({
             : pathname === "/thong-bao"
               ? "Tin và hướng dẫn"
               : pathname === "/bao-quan"
-                ? "Bảo quản tư liệu"
-                : pathname.startsWith("/cong-viec")
-                  ? "Công việc hỗ trợ"
-                  : pathname === "/theo-doi"
-                    ? "Quyền theo dõi"
-                    : "Quản lý hồ sơ"}
+                ? "Kho và vận chuyển"
+                : pathname === "/hop-viec"
+                  ? "Hộp việc"
+                  : pathname === "/quan-tri"
+                    ? "Quản trị"
+                    : pathname.startsWith("/cong-viec")
+                      ? "Công việc hỗ trợ"
+                      : pathname === "/theo-doi"
+                        ? "Quyền theo dõi"
+                        : "Quản lý hồ sơ"}
         </div>
         {children}
       </main>

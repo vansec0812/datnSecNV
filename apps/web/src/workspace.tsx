@@ -6,6 +6,9 @@ import { z } from "zod";
 import { ArrowRight } from "lucide-react";
 import { api } from "./api";
 
+// CSP chặn eval, nên tắt phần sinh mã của Zod.
+z.config({ jitless: true });
+
 const schema = z.object({
   title: z.string().trim().min(1).max(140),
   location: z.string().trim().min(1).max(250),

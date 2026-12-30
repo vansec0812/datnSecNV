@@ -35,7 +35,8 @@ export function QueuePage({ user }: { user: User }) {
     [search, setSearch] = useState("");
   const all = q.data ?? [],
     status = params.get("status") || "all",
-    board = params.get("view") === "board";
+    board = params.get("view") === "board",
+    mine = params.get("mine") === "1";
   function change(key: string, value: string) {
     setParams(
       (old) => {
@@ -50,6 +51,7 @@ export function QueuePage({ user }: { user: User }) {
   const rows = all.filter(
     (c) =>
       (status === "all" || c.status === status) &&
+      (!mine || c.mine) &&
       (c.title + " " + c.code + " " + c.location)
         .toLocaleLowerCase("vi")
         .includes(search.toLocaleLowerCase("vi").trim()),
@@ -60,10 +62,17 @@ export function QueuePage({ user }: { user: User }) {
         <div>
           <small>{c.code}</small>
           <strong>{c.title}</strong>
-          <span>{c.location}</span>
+          <span>
+            {c.location}
+            {user.role === "OFFICER" &&
+              " · " +
+                (c.assigned_name
+                  ? "phụ trách " + c.assigned_name
+                  : "chưa có người phụ trách")}
+          </span>
         </div>
         <span className={"status s-" + c.status}>{labels[c.status]}</span>
-        <time>{date(c.created_at)}</time>
+        <time>{date(c.updated_at ?? c.created_at)}</time>
       </Link>
     );
   }
@@ -127,6 +136,16 @@ export function QueuePage({ user }: { user: User }) {
               </option>
             ))}
           </select>
+          {user.role === "OFFICER" && (
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => change("mine", e.target.checked ? "1" : "")}
+              />
+              Tôi phụ trách
+            </label>
+          )}
           <div className="switch">
             <button
               aria-label="Dạng danh sách"
@@ -152,12 +171,12 @@ export function QueuePage({ user }: { user: User }) {
           <div className="empty">
             <FolderOpen />
             <h3>
-              {search || status !== "all"
+              {search || status !== "all" || mine
                 ? "Không có hồ sơ phù hợp"
                 : "Chưa có hồ sơ"}
             </h3>
             <p>
-              {search || status !== "all"
+              {search || status !== "all" || mine
                 ? "Thử từ khóa hoặc trạng thái khác."
                 : "Hồ sơ bạn có quyền xem sẽ xuất hiện tại đây."}
             </p>
