@@ -13,14 +13,14 @@
 | POST /ho-so/{id}/trang-thai | JSON status, message, version | 204 nếu đúng quyền và phiên bản. Thay đổi đồng thời hoặc sai bước trả 409 |
 | POST /theo-doi | Thân nhân gửi JSON code, reason | 202 xác nhận gửi. Cán bộ ghi nhận yêu cầu có mã hợp lệ |
 | GET /theo-doi | Cookie phiên | Gia đình xem yêu cầu của mình. Cán bộ xem danh sách của đơn vị mô phỏng |
-| POST /theo-doi/{id}/{username} | Cán bộ gửi state là GRANTED, DENIED hoặc REVOKED | 204. Cập nhật quyền và lưu lịch sử quyết định trong một giao dịch |
-| POST /ho-so/{id}/tep | Multipart trường file | 201 và mã tệp. Máy chủ kiểm tra chữ ký đầu tệp, giới hạn loại và dung lượng |
+| POST /theo-doi/{id}/{username} | Cán bộ gửi state là GRANTED, DENIED hoặc REVOKED, kèm note là căn cứ | 204. Cập nhật quyền và lưu lịch sử quyết định trong một giao dịch |
+| POST /ho-so/{id}/tep | Multipart trường file | 201 và mã tệp. Máy chủ kiểm tra chữ ký đầu tệp, giới hạn loại và dung lượng, lưu SHA-256. Hồ sơ đã đóng trả 409 |
 | PUT /tep/{id}/chia-se?shared=true | Cán bộ đặt giá trị true hoặc false | 204. Quyền tải yêu cầu cả quyền trên hồ sơ và quyền chia sẻ tệp |
 | GET /tep/{id} | Cookie phiên | Tệp tải xuống, chỉ thị bộ đệm no-store. Hồ sơ không thuộc quyền trả 404 |
 
 ## Chuyển trạng thái
 
-Cán bộ đi theo SUBMITTED → RECEIVED → REVIEW. Từ REVIEW có thể yêu cầu bổ sung (WAITING) hoặc phát hành phản hồi (ANSWERED). Người gửi trả lời WAITING để quay về REVIEW. Cán bộ đóng ANSWERED thành CLOSED và có thể mở lại thành REVIEW. Ghi sự kiện, người thực hiện và cập nhật phiên bản trong cùng giao dịch. API khóa bản ghi trước khi so sánh phiên bản của người thực hiện.
+Cán bộ đi theo SUBMITTED → RECEIVED → REVIEW. Từ REVIEW có thể yêu cầu bổ sung (WAITING) hoặc phát hành phản hồi (ANSWERED). Người gửi trả lời WAITING để quay về REVIEW. Cán bộ đóng ANSWERED thành CLOSED, hoặc đưa ANSWERED hay CLOSED về REVIEW khi có căn cứ mới. Ghi sự kiện, người thực hiện và cập nhật phiên bản trong cùng giao dịch. API khóa bản ghi trước khi so sánh phiên bản của người thực hiện.
 
 Bản này giả định toàn bộ cán bộ demo cùng một đơn vị. Lời kể gốc, nguồn tin, lời bổ sung nguyên văn và tệp chưa chia sẻ dành cho người gửi và cán bộ. Thân nhân được cấp quyền thấy tiêu đề, địa danh, tiến độ, nội dung phản hồi công bố và tệp cán bộ đã chia sẻ. Thu hồi quyền có hiệu lực ở lần đọc kế tiếp.
 
@@ -52,15 +52,42 @@ GET và POST `/ho-so/{id}/ai` dành cho cán bộ. POST yêu cầu permitted=tru
 
 Dịch vụ Python dùng riêng trong mạng Docker.
 
-## IoT bảo quản tư liệu
+Hồ sơ đã đóng không nhận thêm nhiệm vụ, tệp hay mốc giám định. Riêng đại diện vẫn xác nhận được thông báo đã gửi.
 
-Chỉ POST `/iot/readings` nhận bản tin không dùng phiên. Yêu cầu hai header `X-Station-Id` và `X-Station-Key` đúng cặp. Các đường dẫn còn lại chỉ cho tài khoản cán bộ, yêu cầu ghi vẫn cần CSRF. Không đặt khóa trong URL.
+## Phụ trách, ghi chú, đề nghị và hộp việc
 
-| Đường dẫn sau /api | Kết quả |
+| Đường dẫn | Ai dùng | Kết quả |
+|---|---|---|
+| GET /ho-so/can-bo | Cán bộ | Danh sách cán bộ đang hoạt động |
+| POST /ho-so/{id}/phu-trach | Cán bộ gửi username | 204. Ghi vào ghi chú nội bộ và báo cho người nhận |
+| POST /ho-so/{id}/ghi-chu | Cán bộ gửi body | 201. Chỉ cán bộ đọc được, không sửa hay xóa |
+| POST /ho-so/{id}/de-nghi | Thân nhân hoặc người gửi | 201 khi hồ sơ đã phản hồi hoặc đã đóng. 409 khi còn đề nghị chưa trả lời |
+| POST /ho-so/{id}/de-nghi/{request} | Cán bộ gửi body | 204. Báo cho người đề nghị |
+| GET /ho-so/{id}/nhat-ky | Cán bộ | 100 lượt mở hồ sơ và tải tệp gần nhất |
+| GET, POST /ho-so/{id}/dau-moi | Cán bộ gửi run, event, note | Gắn ảnh bia đã duyệt trong phiên do chính mình tạo |
+| POST /ho-so/{id}/dau-moi/{lead}/go | Cán bộ gửi reason | 204. Giữ lại lịch sử gỡ |
+| GET /hop-viec · POST /hop-viec/da-xem?id= | Mọi tài khoản | 50 việc mới nhất. Bỏ id để đánh dấu tất cả |
+
+Cán bộ xử lý bước đầu tự động nhận phụ trách. Cán bộ khác nhận 409 cho tới khi nhận phụ trách. Chuyển sang CLOSED bị chặn khi còn lượt giám định hoặc kiện chưa kết thúc, nhiệm vụ tình nguyện hoặc đề nghị chưa trả lời. Khi từ chối vì quy tắc nghiệp vụ, phản hồi có trường `message` bằng tiếng Việt.
+
+## Quản trị
+
+Chỉ vai trò ADMIN. GET, POST `/quan-tri/tai-khoan`, POST `/quan-tri/tai-khoan/{username}` với active, GET `/quan-tri/nhat-ky`. Không tạo được ADMIN qua API. Khóa tài khoản có hiệu lực ngay với phiên đang mở. ADMIN không đọc được hồ sơ, tệp, kiểm kê, kiện hay trạm đo.
+
+## IoT và kiện bàn giao
+
+Chỉ POST `/iot/readings` nhận bản tin không dùng phiên, với hai header `X-Station-Id` và `X-Station-Key`. Số đo cũng đến qua MQTT, xem [đường đi của số đo](bao-quan.md). Các đường dẫn còn lại chỉ dành cho cán bộ và yêu cầu CSRF khi ghi.
+
+| Đường dẫn | Kết quả |
 |---|---|
-| POST /iot/readings | JSON gồm sampleId dạng UUID, measuredAt dạng ISO 8601 có múi giờ, humidity và temperature dạng số. Trả 201 khi nhận mới, 204 khi gửi lại cùng mẫu, 400 khi ngoài miền dữ liệu, 409 khi mã hoặc thời điểm xung đột. |
-| GET /iot/stations/{station} | Trả trạng thái cấu hình, cờ simulated, ngưỡng thử nghiệm, 24 lần đo gần nhất theo thứ tự thời gian và 12 cảnh báo gần nhất theo thứ tự mới trước. |
-| POST /iot/simulate | Cán bộ gửi JSON với scenario bằng NORMAL hoặc HUMID. Chỉ ghi trạm thử lab-01. Tạo một số đo bình thường hoặc ba lần đo ẩm cao liên tiếp trong một giao dịch. Trả 204 khi thành công. |
-| POST /iot/stations/{station}/alerts/{id}/ack | Ghi nhận tài khoản và giờ máy chủ trên cảnh báo mở đúng trạm. Trả 204 khi thành công, 409 khi đã xác nhận, đã kết thúc hoặc không khớp trạm. |
+| POST /iot/readings | sampleId, measuredAt, humidity, temperature, và battery, lidOpen, water nếu có. 201 khi mới, 204 khi gửi lại đúng mẫu, 400 khi ngoài miền, 409 khi xung đột |
+| GET /iot/stations | Danh sách trạm, trạng thái đường truyền, số cảnh báo đang mở |
+| GET /iot/stations/{station} | Ngưỡng, 24 số đo và 12 cảnh báo gần nhất |
+| PUT /iot/stations/{station}/nguong | humidityMax, temperatureMin, temperatureMax |
+| POST /iot/simulate | scenario là NORMAL, HUMID, HOT, LID_OPEN hoặc WATER. station mặc định lab-01, chỉ nhận trạm mô phỏng |
+| POST /iot/stations/{station}/alerts/{id}/ack | 204, hoặc 409 khi cảnh báo đã đổi |
+| GET, POST /kien | Danh sách, có thể lọc bằng referral. Lập kiện với referralId, station, sealCode, itemCount |
+| GET /kien/{id} | Chi tiết, lịch sử, tóm tắt số đo từ lúc rời đi đến lúc nhận |
+| POST /kien/{id}/buoc | action là DEPART, RECEIVE, RELEASE hoặc CANCEL, kèm version và note. RECEIVE cần sealCode và itemCount |
 
-Trạm thử là `lab-01`. Cổng cho thiết bị `archive-01` dùng khóa riêng và tắt mặc định. Xem [cách thử và giới hạn vận hành](bao-quan.md).
+Khi kiện đang đi, người không phải người gửi không thấy niêm phong và số lượng. ACCEPT của lượt giám định trả 409 khi kiện chưa nhận hoặc đang cách ly.
