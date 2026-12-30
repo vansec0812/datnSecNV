@@ -2,32 +2,35 @@ package vn.venha.iot;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+/** Mỗi trạm một khóa. Khóa trùng nhau thì trạm khai báo sau bị tắt. */
 @Component
 public class StationKeys {
-  private final String lab;
-  private final String device;
+  private final Map<String, String> keys = new LinkedHashMap<>();
 
   public StationKeys(
-      @Value("${IOT_LAB_KEY:}") String lab, @Value("${IOT_DEVICE_KEY:}") String device) {
-    this.lab = lab;
-    this.device = device;
+      @Value("${IOT_LAB_KEY:}") String lab,
+      @Value("${IOT_DEVICE_KEY:}") String device,
+      @Value("${IOT_BOX_KEY:}") String box) {
+    add("lab-01", lab);
+    add("archive-01", device);
+    add("box-01", box);
+  }
+
+  private void add(String station, String key) {
+    if (key.length() >= 32 && !keys.containsValue(key)) keys.put(station, key);
   }
 
   public boolean enabled(String station) {
-    return switch (station) {
-      case "lab-01" -> lab.length() >= 32;
-      case "archive-01" -> device.length() >= 32 && !device.equals(lab);
-      default -> false;
-    };
+    return keys.containsKey(station);
   }
 
   public boolean accepts(String station, String key) {
     if (station == null || key == null || !enabled(station)) return false;
-    String expected = station.equals("lab-01") ? lab : device;
     return MessageDigest.isEqual(
-        expected.getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8));
+        keys.get(station).getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8));
   }
 }
