@@ -17,12 +17,20 @@ type Props = {
   updated: () => void;
   busy: (value: boolean) => void;
   positions: string[];
+  cards: boolean;
   focus: (position: string) => void;
 };
 
 const visualHint =
   "Để một bia đứng chiếm hơn nửa chiều cao khung. Khi ảnh rõ, chọn ô để lưu.";
-export function Camera({ path, updated, busy, positions, focus }: Props) {
+export function Camera({
+  path,
+  updated,
+  busy,
+  positions,
+  cards,
+  focus,
+}: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const [visual, setVisual] = useState(true);
   const [box, setBox] = useState<Box>();
@@ -218,7 +226,7 @@ export function Camera({ path, updated, busy, positions, focus }: Props) {
   return (
     <section className="inv-source">
       <div className="vision-modes" role="group" aria-label="Cách nhận diện">
-        {[true, false].map((mode) => (
+        {(cards ? [true, false] : [true]).map((mode) => (
           <button
             type="button"
             key={String(mode)}

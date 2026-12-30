@@ -8,7 +8,8 @@ import {
   RotateCcw,
   Radio,
 } from "lucide-react";
-import { api, post, date, type User } from "../../api";
+import { api, post, date, type CaseRow, type User } from "../../api";
+import { Link } from "react-router-dom";
 import { Camera } from "./Camera";
 import type { Source } from "./scanner";
 import "./inventory.css";
@@ -20,6 +21,13 @@ interface Run {
   assignee: string;
   online: boolean;
   closed_at: string | null;
+  area: string;
+}
+interface Area {
+  code: string;
+  name: string;
+  cemetery: string;
+  positions: number;
 }
 interface Entry {
   event_id: string;
@@ -46,6 +54,7 @@ interface RecordBook {
   run: Run;
   slots: Entry[];
   events: Observation[];
+  positions: string[];
 }
 const labels = {
   BLUR: "Ảnh mờ",
@@ -61,13 +70,26 @@ const sources = {
   EXTRA: "Quét bù",
   CAMERA: "Webcam",
 };
-const positions = ["A01", "A02", "A03", "A04", "A05", "A06"];
 const base = "/kiem-ke";
 
 export default function Inventory({ user }: { user: User }) {
   const client = useQueryClient();
   const staff = user.role === "OFFICER";
-  const [delegate, setDelegate] = useState(false);
+  const [assignee, setAssignee] = useState("");
+  const [area, setArea] = useState("A");
+  const areas = useQuery({
+    queryKey: ["areas"],
+    queryFn: () => api<Area[]>(base + "/khu"),
+    enabled: staff,
+  });
+  const volunteers = useQuery({
+    queryKey: ["staff", "VOLUNTEER"],
+    queryFn: () =>
+      api<{ username: string; display_name: string }[]>(
+        "/cong-viec/nhan-su?kind=VOLUNTEER",
+      ),
+    enabled: staff,
+  });
   const [selected, select] = useState("");
   const [busy, setBusy] = useState(false);
   const list = useQuery({
@@ -76,7 +98,12 @@ export default function Inventory({ user }: { user: User }) {
     refetchInterval: busy ? false : 8000,
   });
   const create = useMutation({
-    mutationFn: () => post<{ id: string }>(base, { volunteer: delegate }),
+    mutationFn: () =>
+      post<{ id: string }>(base, {
+        volunteer: !!assignee,
+        assignee: assignee || null,
+        area,
+      }),
     onSuccess: (data) => {
       select(data.id);
       void client.invalidateQueries({ queryKey: ["inventory"] });
@@ -92,18 +119,34 @@ export default function Inventory({ user }: { user: User }) {
       <div className="inv-head">
         <div>
           <h1>Kiểm kê nghĩa trang</h1>
-          <p>Khu A · 6 vị trí mô phỏng</p>
+          <p>Chụp bia, đối chiếu từng ô, rồi gắn ảnh đã duyệt vào hồ sơ.</p>
         </div>
         {staff && (
           <div className="inv-controls">
             <select
-              aria-label="Người quét phiên mới"
-              value={delegate ? "volunteer" : "self"}
+              aria-label="Khu kiểm kê"
+              value={area}
               disabled={busy || create.isPending}
-              onChange={(e) => setDelegate(e.target.value === "volunteer")}
+              onChange={(e) => setArea(e.target.value)}
             >
-              <option value="self">Tôi trực tiếp quét</option>
-              <option value="volunteer">Giao tình nguyện viên</option>
+              {areas.data?.map((x) => (
+                <option key={x.code} value={x.code}>
+                  {x.name} · {x.positions} vị trí
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Người quét phiên mới"
+              value={assignee}
+              disabled={busy || create.isPending}
+              onChange={(e) => setAssignee(e.target.value)}
+            >
+              <option value="">Tôi trực tiếp quét</option>
+              {volunteers.data?.map((v) => (
+                <option key={v.username} value={v.username}>
+                  Giao {v.display_name}
+                </option>
+              ))}
             </select>
             <button
               onClick={() => create.mutate()}
@@ -122,7 +165,7 @@ export default function Inventory({ user }: { user: User }) {
       ) : !id ? (
         <div className="inv-empty">
           <ClipboardList size={36} />
-          <h2>{staff ? "Bắt đầu kiểm kê khu A" : "Chưa có phiên được giao"}</h2>
+          <h2>{staff ? "Bắt đầu kiểm kê" : "Chưa có phiên được giao"}</h2>
           <p>
             {staff
               ? "Tạo phiên để phát hiện bia trên video hoặc webcam. Kiểm tra ảnh và chọn ô tương ứng trên sơ đồ."
@@ -141,7 +184,8 @@ export default function Inventory({ user }: { user: User }) {
             >
               {list.data.map((r) => (
                 <option key={r.id} value={r.id}>
-                  Phiên {r.id.slice(0, 6)} · {date(r.created_at)}
+                  Khu {r.area} · {date(r.created_at)} · {r.id.slice(0, 6)}
+                  {r.closed_at ? " · đã đóng" : ""}
                 </option>
               ))}
             </select>
@@ -172,7 +216,7 @@ function Session({
 }) {
   const client = useQueryClient();
   const path = base + "/" + id;
-  const [focus, setFocus] = useState("A01");
+  const [chosen, setFocus] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const query = useQuery({
     queryKey: ["book", id],
@@ -199,7 +243,9 @@ function Session({
   });
   const data = query.data;
   if (!data) return <p>{query.error?.message ?? "Đang tải sơ đồ…"}</p>;
-  const { run, slots, events } = data;
+  const { run, slots, events, positions } = data;
+  const total = positions.length,
+    focus = chosen || positions[0];
   const owner = user.username === run.owner;
   const operator = user.username === run.assignee;
   const closed = !!run.closed_at;
@@ -253,11 +299,12 @@ function Session({
             busy={setBusy}
             positions={[...missing, ...redo]}
             focus={setFocus}
+            cards={run.area === "A"}
           />
         ) : (
           <div className="inv-summary">
             <ClipboardList size={32} />
-            <h2>{closed ? "Đã duyệt đủ 6 vị trí" : "Theo dõi từ xa"}</h2>
+            <h2>{closed ? `Đã duyệt đủ ${total} vị trí` : "Theo dõi từ xa"}</h2>
             <p>
               {closed
                 ? "Hoàn tất lúc " + date(run.closed_at!)
@@ -268,13 +315,19 @@ function Session({
           </div>
         )}
         <section className="inv-map">
-          <h2>Sơ đồ khu A</h2>
+          <h2>Sơ đồ khu {run.area}</h2>
           <div className="inv-stats">
             <span>
-              <b>{clear}/6</b> ảnh rõ
+              <b>
+                {clear}/{total}
+              </b>{" "}
+              ảnh rõ
             </span>
             <span>
-              <b>{approved}/6</b> đã duyệt
+              <b>
+                {approved}/{total}
+              </b>{" "}
+              đã duyệt
             </span>
             <span>
               <b>{duplicates}</b> lượt trùng
@@ -299,9 +352,9 @@ function Session({
           <div className="inv-next">
             {redo.length > 0 && <div>Cần quét lại · {redo.join(", ")}</div>}
             {missing.length > 0 && <div>Chưa thấy · {missing.join(", ")}</div>}
-            {clear === 6 && (
+            {clear === total && (
               <div>
-                {approved === 6
+                {approved === total
                   ? "Tất cả vị trí đã được duyệt."
                   : "Đã đủ ảnh rõ. Chọn từng ô để đối chiếu."}
               </div>
@@ -404,6 +457,15 @@ function Session({
         )}
       </section>
       {action.error && <p role="alert">{action.error.message}</p>}
+      {owner && slot?.state === "APPROVED" && (
+        <LinkCase
+          key={slot.event_id}
+          run={id}
+          event={slot.event_id}
+          position={focus}
+          user={user}
+        />
+      )}
       <div className="inv-finish">
         <p>
           Chỉ xác nhận việc kiểm kê mô phỏng. Kết quả không xác định danh tính
@@ -411,7 +473,7 @@ function Session({
         </p>
         {owner && !closed && (
           <button
-            disabled={approved !== 6 || action.isPending || busy}
+            disabled={approved !== total || action.isPending || busy}
             onClick={() => action.mutate({ type: "close" })}
           >
             <CheckCheck size={17} /> Đóng phiên
@@ -439,5 +501,68 @@ function Session({
         ))}
       </details>
     </>
+  );
+}
+
+function LinkCase({
+  run,
+  event,
+  position,
+  user,
+}: {
+  run: string;
+  event: string;
+  position: string;
+  user: User;
+}) {
+  const client = useQueryClient();
+  const cases = useQuery({
+    queryKey: ["cases", user.username],
+    queryFn: () => api<CaseRow[]>("/ho-so"),
+  });
+  const link = useMutation({
+    mutationFn: ({ caseId, note }: { caseId: string; note: string }) =>
+      post("/ho-so/" + caseId + "/dau-moi", { run, event, note }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["leads"] }),
+  });
+  return (
+    <details className="inv-link">
+      <summary>Gắn ảnh {position} vào hồ sơ</summary>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const f = new FormData(e.currentTarget);
+          link.mutate({
+            caseId: String(f.get("caseId")),
+            note: String(f.get("note")),
+          });
+        }}
+      >
+        <label>
+          Hồ sơ cần xác minh
+          <select name="caseId" required>
+            <option value="">Chọn hồ sơ</option>
+            {cases.data
+              ?.filter((c) => c.status !== "CLOSED")
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} · {c.title}
+                </option>
+              ))}
+          </select>
+        </label>
+        <label>
+          Vì sao ảnh này liên quan
+          <textarea name="note" required maxLength={1000} />
+        </label>
+        <button disabled={link.isPending}>Gắn vào hồ sơ</button>
+        {link.isSuccess && (
+          <p role="status">
+            Đã gắn. <Link to={"/ho-so/" + link.variables.caseId}>Mở hồ sơ</Link>
+          </p>
+        )}
+        {link.error && <p role="alert">{link.error.message}</p>}
+      </form>
+    </details>
   );
 }
