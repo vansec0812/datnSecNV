@@ -116,6 +116,19 @@ test("Kiểm kê qua hai video, đồng bộ lại và duyệt đủ từng ô",
     await button("Duyệt " + code).click();
     await expect(page.locator(".inv-review")).toContainText("Đã duyệt");
   }
+  // Ảnh đã duyệt được gắn vào hồ sơ như đầu mối, rồi gỡ có lý do.
+  await page.getByText("Gắn ảnh A06 vào hồ sơ").click();
+  await page.getByLabel("Hồ sơ cần xác minh").selectOption({ index: 1 });
+  await page.getByLabel("Vì sao ảnh này liên quan").fill("Trùng địa danh mẫu");
+  await button("Gắn vào hồ sơ").click();
+  await page.getByRole("link", { name: "Mở hồ sơ" }).click();
+  await expect(page.getByAltText("Ảnh bia ở vị trí A06").first()).toBeVisible();
+  await page.getByText("Gỡ khỏi hồ sơ").first().click();
+  await page.getByLabel("Lý do gỡ").first().fill("Gắn nhầm");
+  await button("Gỡ đầu mối").first().click();
+  await expect(page.getByText(/đã gỡ lúc .* Gắn nhầm/).first()).toBeVisible();
+  await page.goto("/kiem-ke");
+  await page.getByLabel("Chọn phiên").selectOption(path.split("/").pop()!);
   await button("Đóng phiên").click();
   await expect(page.getByText("Đã đóng phiên")).toBeVisible();
   await page.reload();

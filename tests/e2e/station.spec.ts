@@ -93,13 +93,10 @@ test("IoT · tách trạm, chống trùng, kiểm tra quyền và giữ lịch s
   expect(
     (await request.post(ack, { headers: await csrf(request) })).status(),
   ).toBe(403);
-  await page.goto("/bao-quan");
-  const labButton = page.getByRole("button", { name: "Trạm thử", exact: true });
-  await labButton.click();
+  await page.goto("/bao-quan?tram=lab-01");
   await page.getByRole("button", { name: "Ghi nhận cảnh báo" }).click();
   await expect(page.getByRole("status")).toContainText("Đã ghi nhận bởi canbo");
   await page.reload();
-  await labButton.click();
   await expect(page.getByRole("status")).toContainText("Đã ghi nhận bởi canbo");
   expect(
     (await officer.post(ack, { headers: await csrf(officer) })).status(),
@@ -109,7 +106,9 @@ test("IoT · tách trạm, chống trùng, kiểm tra quyền và giữ lịch s
   expect(after.alerts[0].closed_at).toBeTruthy();
   expect(after.alerts[0].acknowledged_by).toBe("canbo");
   await page.getByRole("button", { name: "Làm mới", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Chưa có cảnh báo");
+  await expect(page.getByRole("status")).toContainText(
+    "Không có cảnh báo đang mở",
+  );
   const physical = async () =>
     await (await officer.get("/api/iot/stations/archive-01")).json();
   const initial = await physical();
@@ -123,7 +122,9 @@ test("IoT · tách trạm, chống trùng, kiểm tra quyền và giữ lịch s
   await page.getByRole("button", { name: "Ghi nhận cảnh báo" }).click();
   await expect(page.getByRole("status")).toContainText("Đã ghi nhận bởi canbo");
   await page.getByRole("button", { name: "Gửi số đo bình thường" }).click();
-  await expect(page.getByRole("status")).toContainText("Chưa có cảnh báo");
+  await expect(page.getByRole("status")).toContainText(
+    "Không có cảnh báo đang mở",
+  );
   expect(
     (await snapshot()).readings
       .slice(-4)
