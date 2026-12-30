@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import vn.venha.cases.CaseRules;
+import vn.venha.desk.Desk;
 
 @RestController
 @RequestMapping("/api")
@@ -21,13 +22,16 @@ public class FileApi {
   private final JdbcClient db;
   private final CaseRules rules;
   private final Path root;
+  private final Desk desk;
 
   public FileApi(
       JdbcClient db,
       CaseRules rules,
+      Desk desk,
       @org.springframework.beans.factory.annotation.Value("${FILE_ROOT:/data/files}") String root) {
     this.db = db;
     this.rules = rules;
+    this.desk = desk;
     this.root = Path.of(root);
   }
 
@@ -38,6 +42,10 @@ public class FileApi {
       throws IOException {
     rules.access(id, a);
     require(role(a, "OFFICER") || role(a, "REPORTER"));
+    if (db.sql("select status='CLOSED' from case_file where id=?")
+        .param(id)
+        .query(Boolean.class)
+        .single()) conflict("Hồ sơ đã đóng. Mở lại trước khi thêm tư liệu.");
     byte[] bytes = file.getBytes();
     String type;
     if (Arrays.equals(Arrays.copyOf(bytes, 8), new byte[] {(byte) 137, 80, 78, 71, 13, 10, 26, 10}))
@@ -62,8 +70,8 @@ public class FileApi {
     Files.write(destination, bytes, StandardOpenOption.CREATE_NEW);
     try {
       db.sql(
-              "insert into attachment(id,case_id,original_name,content_type,size_bytes,uploaded_by) values(?,?,?,?,?,?)")
-          .params(key, id, name, type, bytes.length, a.getName())
+              "insert into attachment(id,case_id,original_name,content_type,size_bytes,uploaded_by,sha256) values(?,?,?,?,?,?,?)")
+          .params(key, id, name, type, bytes.length, a.getName(), sha256(bytes))
           .update();
     } catch (RuntimeException e) {
       Files.deleteIfExists(destination);
@@ -72,12 +80,24 @@ public class FileApi {
     return Map.of("id", key);
   }
 
+  private static String sha256(byte[] bytes) {
+    try {
+      return HexFormat.of()
+          .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes));
+    } catch (java.security.NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   @PutMapping("/tep/{id}/chia-se")
   @ResponseStatus(HttpStatus.NO_CONTENT)
   void share(@PathVariable UUID id, @RequestParam boolean shared, Authentication a) {
     require(role(a, "OFFICER"));
     if (db.sql("update attachment set shared=? where id=?").params(shared, id).update() == 0)
       throw missing();
+    db.sql("insert into access_log(actor,action,object_type,object_id) values(?,?,'FILE',?)")
+        .params(a.getName(), shared ? "FILE_SHARE" : "FILE_UNSHARE", id.toString())
+        .update();
   }
 
   @GetMapping("/tep/{id}")
@@ -93,6 +113,7 @@ public class FileApi {
             .orElseThrow(CaseRules::missing);
     rules.access((UUID) row.get("case_id"), a);
     if (role(a, "FAMILY") && !Boolean.TRUE.equals(row.get("shared"))) throw missing();
+    desk.log(a.getName(), "FILE_DOWNLOAD", "FILE", id);
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
         .header(

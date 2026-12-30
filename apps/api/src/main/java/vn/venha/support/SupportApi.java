@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 import vn.venha.cases.CaseRules;
+import vn.venha.desk.Desk;
 
 @RestController
 @RequestMapping("/api/cong-viec")
@@ -26,11 +27,13 @@ public class SupportApi {
   private final JdbcClient db;
   private final CaseRules cases;
   private final Path directory;
+  private final Desk desk;
 
   public SupportApi(
-      JdbcClient db, CaseRules cases, @Value("${FILE_ROOT:/data/files}") String root) {
+      JdbcClient db, CaseRules cases, Desk desk, @Value("${FILE_ROOT:/data/files}") String root) {
     this.db = db;
     this.cases = cases;
+    this.desk = desk;
     this.directory = Path.of(root, "cong-viec");
   }
 
@@ -65,7 +68,8 @@ public class SupportApi {
     require(
         ("PHOTO".equals(kind) && role(a, "FAMILY"))
             || ("VOLUNTEER".equals(kind) && role(a, "OFFICER")));
-    return db.sql("select username,display_name from account where role=? order by username")
+    return db.sql(
+            "select username,display_name from account where role=? and active order by username")
         .param("PHOTO".equals(kind) ? "RESTORER" : "VOLUNTEER")
         .query()
         .listOfRows();
@@ -92,8 +96,13 @@ public class SupportApi {
     if (photo && input.caseId() != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     if (input.caseId() != null) cases.access(input.caseId(), a);
     if (!photo && input.caseId() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    if (!photo
+        && db.sql("select status='CLOSED' from case_file where id=? for share")
+            .param(input.caseId())
+            .query(Boolean.class)
+            .single()) conflict("Hồ sơ đã đóng. Mở lại trước khi giao việc.");
     require(
-        db.sql("select exists(select 1 from account where username=? and role=?)")
+        db.sql("select exists(select 1 from account where username=? and role=? and active)")
             .params(input.assignee(), photo ? "RESTORER" : "VOLUNTEER")
             .query(Boolean.class)
             .single());
@@ -110,6 +119,7 @@ public class SupportApi {
             input.instructions(),
             photo ? "DRAFT" : "ASSIGNED")
         .update();
+    if (!photo) desk.notify(input.assignee(), "Bạn có nhiệm vụ mới", "/cong-viec?id=" + id);
     return Map.of("id", id);
   }
 
@@ -199,8 +209,12 @@ public class SupportApi {
     }
     db.sql("update support_job set state=?,version=version+1 where id=?").params(next, id).update();
     db.sql("insert into support_event(job_id,actor,state,note,file_id) values(?,?,?,?,?)")
-        .params(id, a.getName(), next, note, fileId)
+        .params(Arrays.asList(id, a.getName(), next, note, fileId))
         .update();
+    desk.notify(
+        (String) row.get(worker ? "owner_name" : "assignee"),
+        "Công việc hỗ trợ có cập nhật mới",
+        "/cong-viec?id=" + id);
   }
 
   private UUID saveFile(UUID jobId, MultipartFile file, int version) throws IOException {

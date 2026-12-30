@@ -10,20 +10,23 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import vn.venha.desk.Desk;
 
 @RestController
 @RequestMapping("/api/theo-doi")
 public class TrackingApi {
   private final JdbcClient db;
+  private final Desk desk;
 
-  public TrackingApi(JdbcClient db) {
+  public TrackingApi(JdbcClient db, Desk desk) {
     this.db = db;
+    this.desk = desk;
   }
 
   public record Request(
       @NotBlank @Size(max = 24) String code, @NotBlank @Size(max = 400) String reason) {}
 
-  public record Decision(@NotBlank String state) {}
+  public record Decision(@NotBlank String state, @Size(max = 400) String note) {}
 
   @PostMapping
   @Transactional
@@ -45,7 +48,10 @@ public class TrackingApi {
                     """)
                       .params(id, a.getName(), input.reason())
                       .update();
-              if (changed == 1) log(id, a.getName(), "REQUESTED", a.getName());
+              if (changed == 1) {
+                log(id, a.getName(), "REQUESTED", a.getName(), input.reason());
+                desk.notifyOfficers(null, "Có đề nghị quyền theo dõi hồ sơ", "/theo-doi");
+              }
             });
   }
 
@@ -54,9 +60,13 @@ public class TrackingApi {
     require(role(a, "OFFICER") || role(a, "FAMILY"));
     return db.sql(
             """
-            select g.case_id,c.code,g.username,g.reason,g.state from tracking_grant g
+            select g.case_id,c.code,g.username,g.reason,g.state,
+              (select display_name from account where username=g.username) as name,
+              (select h.note from grant_history h where h.case_id=g.case_id and h.username=g.username
+                order by h.id desc limit 1) as note
+            from tracking_grant g
             join case_file c on c.id=g.case_id where ? or g.username=?
-            order by c.created_at desc,g.username
+            order by (g.state='REQUESTED') desc,c.created_at desc,g.username
             """)
         .params(role(a, "OFFICER"), a.getName())
         .query()
@@ -85,12 +95,13 @@ public class TrackingApi {
             .params(input.state(), id, username, expected)
             .update();
     if (count == 0) conflict("Yêu cầu đã thay đổi.");
-    log(id, username, input.state(), a.getName());
+    log(id, username, input.state(), a.getName(), input.note());
+    desk.notify(username, "Đề nghị theo dõi hồ sơ đã được xử lý", "/theo-doi");
   }
 
-  private void log(UUID id, String username, String state, String actor) {
-    db.sql("insert into grant_history(case_id,username,state,actor) values(?,?,?,?)")
-        .params(id, username, state, actor)
+  private void log(UUID id, String username, String state, String actor, String note) {
+    db.sql("insert into grant_history(case_id,username,state,actor,note) values(?,?,?,?,?)")
+        .params(Arrays.asList(id, username, state, actor, note))
         .update();
   }
 }

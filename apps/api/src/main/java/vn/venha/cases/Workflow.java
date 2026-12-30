@@ -11,7 +11,7 @@ public final class Workflow {
       case "SUBMITTED" -> to.equals("RECEIVED");
       case "RECEIVED" -> to.equals("REVIEW");
       case "REVIEW" -> Set.of("WAITING", "ANSWERED").contains(to);
-      case "ANSWERED" -> to.equals("CLOSED");
+      case "ANSWERED" -> Set.of("CLOSED", "REVIEW").contains(to);
       case "CLOSED" -> to.equals("REVIEW");
       default -> false;
     };
