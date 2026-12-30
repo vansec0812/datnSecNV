@@ -29,6 +29,10 @@ services:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Run init-demo.ps1}
       IOT_LAB_KEY: ${IOT_LAB_KEY:-}
       IOT_DEVICE_KEY: ${IOT_DEVICE_KEY:-}
+      IOT_BOX_KEY: ${IOT_BOX_KEY:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run init-demo.ps1}
+      MQTT_URL: tcp://mqtt:1883
+      MQTT_API_PASSWORD: ${MQTT_API_PASSWORD:?Run init-demo.ps1}
     volumes:
       - files:/data/files
     depends_on:
@@ -39,6 +43,42 @@ services:
       interval: 5s
       timeout: 4s
       retries: 35
+  mqtt:
+    build: ./apps/mqtt
+    environment:
+      MQTT_API_PASSWORD: ${MQTT_API_PASSWORD:?Run init-demo.ps1}
+      IOT_LAB_KEY: ${IOT_LAB_KEY:-}
+      IOT_BOX_KEY: ${IOT_BOX_KEY:-}
+      IOT_DEVICE_KEY: ${IOT_DEVICE_KEY:-}
+    volumes:
+      - mqtt:/mosquitto/data
+  # Hai trạm ảo, bật bằng --profile iot.
+  tram-kho:
+    build: ./apps/device
+    profiles: [iot]
+    environment:
+      STATION: lab-01
+      STATION_KEY: ${IOT_LAB_KEY:-}
+      SCENARIO: ${IOT_SCENARIO:-NORMAL}
+    volumes:
+      - tram:/data
+    # Broker chỉ giữ bản tin sau khi API đã đăng ký kênh lần đầu.
+    depends_on:
+      mqtt: {condition: service_started}
+      api: {condition: service_healthy}
+  hop-van-chuyen:
+    build: ./apps/device
+    profiles: [iot]
+    environment:
+      STATION: box-01
+      STATION_KEY: ${IOT_BOX_KEY:-}
+      SCENARIO: ${IOT_SCENARIO:-NORMAL}
+    volumes:
+      - tram:/data
+    # Broker chỉ giữ bản tin sau khi API đã đăng ký kênh lần đầu.
+    depends_on:
+      mqtt: {condition: service_started}
+      api: {condition: service_healthy}
   web:
     build: ./apps/web
     ports:
@@ -58,5 +98,7 @@ services:
 volumes:
   models:
   paddle:
+  mqtt:
+  tram:
   database:
   files:

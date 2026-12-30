@@ -1,0 +1,7 @@
+# API chỉ đọc.
+user api
+topic read venha/tram/#
+
+# Mỗi trạm chỉ ghi vào nhánh mang đúng tên đăng nhập.
+pattern write venha/tram/%u/so-do
+pattern write venha/tram/%u/trang-thai
