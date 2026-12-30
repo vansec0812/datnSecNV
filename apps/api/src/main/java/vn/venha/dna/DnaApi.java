@@ -12,16 +12,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import vn.venha.cases.CaseRules;
+import vn.venha.desk.Desk;
 
 @RestController
 @RequestMapping("/api/ho-so/{caseId}/luot-adn")
 public class DnaApi {
   private final JdbcClient db;
   private final CaseRules cases;
+  private final Desk desk;
 
-  public DnaApi(JdbcClient db, CaseRules cases) {
+  public DnaApi(JdbcClient db, CaseRules cases, Desk desk) {
     this.db = db;
     this.cases = cases;
+    this.desk = desk;
   }
 
   public record Draft(@NotBlank @Size(max = 180) String destination, @NotBlank String recipient) {}
@@ -75,11 +78,18 @@ public class DnaApi {
     boolean officer = role(a, "OFFICER");
     require(officer || role(a, "FAMILY"));
     cases.access(caseId, a);
-    if (officer)
-      return db.sql("select * from dna_referral where case_id=? order by created_at desc")
-          .param(caseId)
-          .query()
-          .listOfRows();
+    if (officer) {
+      var rows =
+          db.sql(
+                  "select r.*,(select max(occurred_at) from dna_event e where e.referral_id=r.id and e.state=r.state) as entered_at from dna_referral r where case_id=? order by created_at desc")
+              .param(caseId)
+              .query()
+              .listOfRows();
+      for (var row : rows)
+        if (row.get("entered_at") instanceof java.sql.Timestamp t)
+          row.put("due_at", Deadlines.of((String) row.get("state"), t.toInstant()));
+      return rows;
+    }
     return db.sql(
             """
      select r.id,r.destination,r.version,e.public_note as progress,e.action as last_action from dna_referral r
@@ -147,6 +157,11 @@ public class DnaApi {
               .optional()
               .isPresent());
     if (!event.version().equals(row.get("version"))) conflict("Lượt chuyển đã thay đổi.");
+    if (!receipt
+        && db.sql("select status='CLOSED' from case_file where id=? for share")
+            .param(caseId)
+            .query(Boolean.class)
+            .single()) conflict("Hồ sơ đã đóng. Mở lại trước khi cập nhật lượt giám định.");
     boolean document = Set.of("DECISION", "CORRECT").contains(action);
     String note = receipt ? "Đã nhận thông báo" : release ? "Đã gửi bản duyệt" : event.note();
     String ref = receipt || release ? (String) row.get("decision_ref") : event.reference();
@@ -173,6 +188,11 @@ public class DnaApi {
       }
       case "ACCEPT" -> {
         if (state.equals("SENT")) {
+          if (db.sql(
+                  "select exists(select 1 from shipment where referral_id=? and state in ('PREPARED','IN_TRANSIT','QUARANTINED'))")
+              .param(id)
+              .query(Boolean.class)
+              .single()) conflict("Kiện bàn giao chưa được nhận hoặc đang cách ly.");
           next = "PROCESSING";
           shared = "Đơn vị giám định đã tiếp nhận.";
         }
@@ -289,5 +309,23 @@ public class DnaApi {
             document ? event.issuer() : null,
             document ? event.issuedOn() : null)
         .update();
+    String link = "/ho-so/" + caseId;
+    String suffix =
+        " · hồ sơ "
+            + db.sql("select code from case_file where id=?")
+                .param(caseId)
+                .query(String.class)
+                .single();
+    if (shared != null && !receipt)
+      desk.notify(
+          (String) row.get("recipient"), "Có cập nhật về lượt chuyển giám định" + suffix, link);
+    if (next.equals("PENDING_APPROVAL"))
+      desk.notifyOfficers(a.getName(), "Có văn bản chờ duyệt độc lập" + suffix, link);
+    if (Set.of("APPROVED", "REVISION").contains(next))
+      desk.notify(
+          (String) row.get("entered_by"), "Văn bản đã được người duyệt xử lý" + suffix, link);
+    if (receipt)
+      desk.notify(
+          (String) row.get("entered_by"), "Đại diện đã xác nhận nhận thông báo" + suffix, link);
   }
 }
