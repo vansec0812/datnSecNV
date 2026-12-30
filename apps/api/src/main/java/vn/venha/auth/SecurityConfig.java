@@ -27,15 +27,20 @@ public class SecurityConfig {
                     User.withUsername(name)
                         .password(rs.getString("password_hash"))
                         .roles(rs.getString("role"))
+                        .disabled(!rs.getBoolean("active"))
                         .build())
             .optional()
             .orElseThrow(() -> new UsernameNotFoundException("Tài khoản không tồn tại"));
   }
 
   @Bean
-  SecurityFilterChain security(HttpSecurity http, StationKeys keys) throws Exception {
+  SecurityFilterChain security(HttpSecurity http, StationKeys keys, JdbcClient sql)
+      throws Exception {
     String ingest = "/api/iot/readings";
     return http.csrf(csrf -> csrf.ignoringRequestMatchers(ingest))
+        .addFilterBefore(
+            new ActiveAccountFilter(sql),
+            org.springframework.security.web.access.intercept.AuthorizationFilter.class)
         .authorizeHttpRequests(
             auth ->
                 auth.requestMatchers(HttpMethod.POST, ingest)
