@@ -13,21 +13,24 @@ import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import vn.venha.desk.Desk;
 
 @RestController
 @RequestMapping("/api/kiem-ke")
 public class InventoryApi {
   private final JdbcClient db;
+  private final Desk desk;
 
-  public InventoryApi(JdbcClient db) {
+  public InventoryApi(JdbcClient db, Desk desk) {
     this.db = db;
+    this.desk = desk;
   }
 
-  public record Assignment(boolean volunteer) {}
+  public record Assignment(boolean volunteer, String area, String assignee) {}
 
   public record Scan(
       @NotNull UUID id,
-      @NotNull @Pattern(regexp = "A0[1-6]") String position,
+      @NotNull @Pattern(regexp = "[A-Z][0-9]{2}") String position,
       @NotNull @Pattern(regexp = "DEMO|EXTRA|CAMERA|FILE") String source,
       @NotNull @Min(0) @Max(1000000) Integer sharpness,
       @NotBlank @Size(max = 60000) String jpeg,
@@ -50,11 +53,45 @@ public class InventoryApi {
   @PostMapping
   public Map<String, UUID> create(Authentication a, @RequestBody Assignment input) {
     require(officer(a));
+    String area = input.area() == null ? "A" : input.area();
+    if (positions(area).isEmpty())
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chưa có sơ đồ của khu này.");
+    String assignee = a.getName();
+    if (input.volunteer()) {
+      assignee = input.assignee() == null ? "tinhnguyen" : input.assignee();
+      require(
+          db.sql(
+                  "select exists(select 1 from account where username=? and role='VOLUNTEER' and active)")
+              .param(assignee)
+              .query(Boolean.class)
+              .single());
+    }
     UUID run = UUID.randomUUID();
-    db.sql("insert into inventory_run(id,owner,assignee) values(?,?,?)")
-        .params(run, a.getName(), input.volunteer() ? "tinhnguyen" : a.getName())
+    db.sql("insert into inventory_run(id,owner,assignee,area) values(?,?,?,?)")
+        .params(run, a.getName(), assignee, area)
         .update();
+    if (input.volunteer()) desk.notify(assignee, "Bạn được giao kiểm kê khu " + area, "/kiem-ke");
     return Map.of("id", run);
+  }
+
+  private List<String> positions(String area) {
+    return db.sql("select code from cemetery_position where area=? order by code")
+        .param(area)
+        .query(String.class)
+        .list();
+  }
+
+  @GetMapping("/khu")
+  public List<Map<String, Object>> areas(Authentication a) {
+    officer(a);
+    return db.sql(
+            """
+            select t.code,t.name,m.name as cemetery,m.province,
+              (select count(*) from cemetery_position p where p.area=t.code) as positions
+            from cemetery_area t join cemetery m on m.code=t.cemetery order by t.code
+            """)
+        .query()
+        .listOfRows();
   }
 
   @GetMapping
@@ -95,12 +132,22 @@ public class InventoryApi {
             .param(id)
             .query()
             .listOfRows();
-    return Map.of("run", run, "slots", slots, "events", events);
+    return Map.of(
+        "run",
+        run,
+        "slots",
+        slots,
+        "events",
+        events,
+        "positions",
+        positions((String) run.get("area")));
   }
 
-  private void operator(Authentication a, UUID id) {
-    require(a.getName().equals(access(a, id, true).get("assignee")));
+  private Map<String, Object> operator(Authentication a, UUID id) {
+    var run = access(a, id, true);
+    require(a.getName().equals(run.get("assignee")));
     db.sql("update inventory_run set heartbeat=now() where id=?").param(id).update();
+    return run;
   }
 
   @Transactional
@@ -138,7 +185,10 @@ public class InventoryApi {
   @Transactional
   @PostMapping("/{id}/scan")
   public void scan(Authentication a, @PathVariable UUID id, @Valid @RequestBody Scan input) {
-    operator(a, id);
+    var run = operator(a, id);
+    if (!positions((String) run.get("area")).contains(input.position()))
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Vị trí không thuộc khu của phiên.");
     var previous =
         db.sql("select position from inventory_event where run_id=? and id=?")
             .params(id, input.id())
@@ -182,14 +232,16 @@ public class InventoryApi {
           .update();
   }
 
-  private void owner(Authentication a, UUID id) {
-    require(officer(a) && a.getName().equals(access(a, id, true).get("owner")));
+  private Map<String, Object> owner(Authentication a, UUID id) {
+    var run = access(a, id, true);
+    require(officer(a) && a.getName().equals(run.get("owner")));
+    return run;
   }
 
   @Transactional
   @PostMapping("/{id}/review")
   public void review(Authentication a, @PathVariable UUID id, @Valid @RequestBody Decision input) {
-    owner(a, id);
+    var run = owner(a, id);
     String state = input.approve() ? "APPROVED" : "RETAKE";
     int changed =
         db.sql("update inventory_slot set state=? where run_id=? and event_id=? and state='REVIEW'")
@@ -206,17 +258,20 @@ public class InventoryApi {
             .params(state, a.getName(), text, id, input.event(), text)
             .update();
     if (reviewed != 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    if (!input.approve() && !run.get("assignee").equals(a.getName()))
+      desk.notify((String) run.get("assignee"), "Có ảnh kiểm kê cần quét lại", "/kiem-ke");
   }
 
   @Transactional
   @PostMapping("/{id}/close")
   public void close(Authentication a, @PathVariable UUID id) {
-    owner(a, id);
+    var run = owner(a, id);
     if (db.sql("select count(*) from inventory_slot where run_id=? and state='APPROVED'")
             .param(id)
             .query(Integer.class)
             .single()
-        != 6) conflict("Chưa duyệt đủ sáu vị trí");
+        != positions((String) run.get("area")).size())
+      conflict("Chưa duyệt đủ các vị trí của khu.");
     db.sql("update inventory_run set closed_at=now() where id=?").param(id).update();
   }
 }
