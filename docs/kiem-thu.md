@@ -1,46 +1,51 @@
-# Báo cáo kiểm thử bản cục bộ ngày 14/12/2026
+# Báo cáo kiểm thử ngày 31/12/2026
 
-**Giai đoạn 8 · Kiểm thử toàn hệ thống · ĐANG THỰC HIỆN**
+Chạy trên máy cá nhân, Docker Compose, Chrome, dữ liệu giả lập.
 
-## 1. Mục tiêu
+## Kết quả
 
-Xác minh bản mở rộng từ trang hướng dẫn tới bàn xử lý, bảo đảm người dùng chỉ thấy thông tin theo vai trò. Dùng dữ liệu giả lập, kiểm tra luồng chính và các trường hợp cần từ chối.
-
-## 2. Đã thực hiện
-
-Dựng giao diện React, máy chủ Java, PostgreSQL và dịch vụ AI bằng Docker Compose. Kiểm tra định dạng Java, biên dịch TypeScript, ESLint, bản dựng Vite, kiểm thử Maven và Playwright trên Chrome. Kiểm tra bố cục bằng ảnh chụp của trình duyệt. Đọc lại cấu trúc OpenAPI bằng bộ phân tích YAML.
-
-## 3. Kết quả
-
-| Lần kiểm tra | Kết quả quan sát |
+| Nhóm | Kết quả |
 |---|---|
-| Maven verify | 2 bài kiểm thử chuyển trạng thái và 4 bài kiểm tra quy tắc trạm đo đạt. Bao gồm thiếu số đo, khoảng trống thời gian, mất tín hiệu và khóa độc lập. |
-| Hồ sơ và quyền theo dõi | Đạt. Gửi lặp, bổ sung, mở lại, truy cập tệp, CSRF, quyền gia đình và việc thu hồi. |
-| Người dân trên điện thoại | Đạt. Đăng nhập, gửi tin, tải lại, xem dòng thời gian và đăng xuất ở 390 px. |
-| Trang chủ | Đạt. Mở cả ba ảnh tư liệu và chuyển vòng về ảnh đầu, kiểm tra đường dẫn gọi 1800 8022, menu, 5 tin và văn bản, mốc hiệu lực, hướng dẫn BCD QUOCGIA. Đo chiều rộng 320, 375, 430, 701, 768, 820, 1024, 1280, 1440 và 1920 px. |
-| Phối hợp | Đạt. Kiểm tra liên vai trò với 7 tài khoản. Chặn thiếu căn cứ, thiếu thông báo đối khớp, bỏ bước chuyển giữa hai nơi quản lý, tự duyệt, thiếu giấy báo, sai người nhận, lặp số và mất quyền. Thử đính chính, trả duyệt, nhiệm vụ và duyệt đúng bản ảnh. |
-| AI qua dịch vụ nội bộ | Đạt trên mẫu thử. Trích được chuỗi 2026 trong ảnh chữ mẫu, tìm thấy hồ sơ liên quan trong gợi ý, xác nhận bản nháp và kiểm tra trạng thái hồ sơ không tự thay đổi. |
-| Bàn cán bộ và IoT | Đạt. Chuyển dạng danh sách và bảng, mở hồ sơ, thử ba kịch bản cảm biến, thay ngưỡng, ghi nhận cảnh báo. Kiểm tra chiều rộng 320, 390, 768, 912 và 1280 px cho các màn hình đã thử. |
-| Trạm thử qua API | Đạt. Từ chối sai trạm, khóa, giá trị, thời gian và quyền. Kiểm tra chống gửi trùng và tạo cảnh báo, bảo vệ CSRF, giữ người xác nhận sau tải lại, chặn xác nhận lặp, kết thúc cảnh báo khi số đo ổn định. Trên trình duyệt, phát nhanh chuỗi 68%, 71%, 75%, ghi nhận cảnh báo và gửi 52%. Kiểm tra dữ liệu trạm thiết bị không đổi. |
+| Java | 10/10. Chuyển trạng thái, ngưỡng và thứ tự cảnh báo, khóa trạm, ngày làm việc |
+| Thiết bị ảo | 2/2. Giữ thứ tự hàng đợi, đọc lại sau khi khởi động lại |
+| Giao diện | TypeScript, ESLint và Prettier sạch |
+| Playwright | 14/14 kịch bản đạt trong một lượt chạy, có bật AI |
+| Cài mới | Dựng từ volume trống. V1 đến V8 chạy xong, hai trạm ONLINE, nhận được mẫu đo đầu tiên |
+| Nâng cấp | Chạy V8 trên bản sao dữ liệu demo cũ. Số bản ghi của 8 bảng chính không đổi, trong đó có 39 hồ sơ và 125 sự kiện |
+| Ngắt máy chủ | Dừng API khoảng 67 giây khi trạm vẫn đo. Số đo gửi trong lúc dừng xuất hiện sau khi API chạy lại |
+| Lịch sử | Lệnh sửa `case_event` và xóa `preservation_reading` trực tiếp trong cơ sở dữ liệu bị từ chối |
 
-Lần chạy chung Playwright với TEST_AI=1 đạt 7/7 kịch bản. Không thực hiện cuộc gọi đến tổng đài. Không có tin nhắn hoặc hồ sơ chuyển tới cơ quan nhà nước. Dữ liệu thử được giữ lại trong môi trường cục bộ để trình diễn.
+## Playwright kiểm tra gì
 
-## 4. Vấn đề còn tồn tại
+| Tệp | Nội dung |
+|---|---|
+| casework.spec.ts | Gửi tin, gửi lặp, bổ sung, quyền theo dõi, tải tệp sau thu hồi, trang chủ, luồng giám định đầy đủ, tình nguyện, phục dựng, AI |
+| connected.spec.ts | Phụ trách, ghi chú, kiện niêm phong, cảnh báo trên đường, cách ly, số đo gửi bù sau khi nhận, chặn đóng hồ sơ, đề nghị xem lại, khóa tài khoản |
+| desk.spec.ts | Bàn tiếp nhận, trạm đo và kiện trên nhiều chiều rộng |
+| station.spec.ts | Khóa trạm, chống trùng, miền giá trị, quyền, lịch sử cảnh báo |
+| inventory.spec.ts | Hai video, ô mờ, ô lặp, quét bù, gắn và gỡ ảnh khỏi hồ sơ, giao tình nguyện viên |
+| vision.spec.ts | Bia không QR, khung trống, webcam ảo, tệp riêng |
 
-- Chưa thử thiết bị vật lý, Safari, Firefox, trình đọc màn hình, tải nhiều người dùng hoặc khôi phục từ bản sao lưu.
-- Chưa đánh giá chất lượng OCR chữ viết tay, ảnh mờ và gợi ý trên tập dữ liệu có nhãn. Kiểm thử không chứng minh độ chính xác trên hồ sơ thật.
-- Khi chạy nhiều lần với cùng hai trích đoạn, các hồ sơ có nội dung trùng nhau chiếm nhiều vị trí trong 5 gợi ý đầu. Bài kiểm thử gắn mã sổ riêng cho mỗi cặp để kiểm tra đúng hồ sơ liên quan. Chức năng gợi ý vẫn có thể đưa ra nhiều bản trùng và cần người đối chiếu.
-- Trạm IoT dùng dữ liệu mô phỏng. Trình diễn quy trình một đơn vị, chưa có liên thông hành chính. Không xác thực được tư cách hoặc tính pháp lý của văn bản ngoài đời.
-- Chưa có thẩm định pháp lý, đánh giá bảo mật độc lập, nghiệm thu người dùng hoặc phê duyệt triển khai. Xem [bảng rà soát](chinh-sach.md).
+## Đọc chữ
 
-## 5. Điều kiện chuyển bước
+Sáu thẻ mẫu được đọc đúng cả sáu mã. Ảnh cắt từ bia tổng hợp bị mất dấu tiếng Việt, ví dụ "LIỆT SĨ" thành "LIT SÎ". Vì vậy bản đọc chỉ là bản nháp và cán bộ phải đối chiếu. Hai ảnh là quá ít để tính tỷ lệ sai.
 
-Trước khi triển khai thật cần được phép, có đơn vị chịu trách nhiệm, hoàn thành các kiểm tra còn thiếu, xác minh quy định đang áp dụng và có phương án phục hồi đã diễn tập.
+## Lỗi tìm ra trong đợt này và đã sửa
 
-## 6. Bước tiếp theo
+- Số đo gửi bù trước đây bị xét theo giờ hiện tại, nên việc mở nắp trong lúc mất mạng không thành cảnh báo. Nay xét theo giờ đo và báo cho cán bộ nếu kiện đã được nhận.
+- Thiết bị ảo gửi mẫu đầu trước khi API đăng ký kênh thì mẫu bị mất. Nay thiết bị chờ API sẵn sàng.
+- Người nhận kiện nhìn thấy trước số lượng trong lịch sử. Nay được ẩn cho đến khi nhận.
+- Hồ sơ đã đóng vẫn nhận mốc giám định và nhiệm vụ mới, và vẫn đóng được khi kiện chưa kết thúc.
 
-Dùng [hướng dẫn trình diễn](../README.md) để thử với giảng viên, ghi nhận điểm khó sử dụng, kiểm tra lại thông báo và văn bản trước buổi bảo vệ.
+## Lưu ý khi chạy lại
 
-## 7. Trạng thái
+- Nginx giới hạn 10 lần đăng nhập mỗi phút. Bài `connected` và `desk` tự chờ khi gặp 429. Các bài khác có thể cần chạy lại sau một phút.
+- Bài quét video cần máy rảnh. Một lượt chạy cùng lúc với việc biên dịch đã bỏ sót khung hình và lỗi, chạy lại khi máy rảnh thì đạt.
+- Dừng hai thiết bị ảo trước khi chạy.
 
-Bản trình diễn cục bộ đã chạy. Giai đoạn kiểm thử tổng thể đang thực hiện. Chưa chuyển sang triển khai công khai.
+## Chưa kiểm tra
+
+- Thiết bị thật, webcam vật lý, bia thật, chữ khắc mờ.
+- Safari, Firefox, trình đọc màn hình.
+- Tải nhiều người dùng, mất mạng nhiều giờ, khôi phục từ bản sao lưu.
+- Khảo sát người dùng, đánh giá bảo mật độc lập, thẩm định pháp lý.

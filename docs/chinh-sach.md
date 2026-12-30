@@ -21,12 +21,21 @@ Khung tham chiếu gồm [Pháp lệnh Ưu đãi người có công với cách 
 | Chuyển và nhận hồ sơ | Khi đang rà soát, cán bộ lập phiếu, ghi căn cứ chuyển và việc tiếp nhận. Có nhánh trả nhầm, bổ sung, chưa đủ căn cứ. | Chỉ ghi tham chiếu giả lập. Địa bàn và đơn vị tiếp nhận thực tế do cơ quan có thẩm quyền xác định. |
 | Hai nguồn thông tin | Lưu hai căn cứ riêng. Phải có cả hai trước khi ghi thông báo đối khớp của đơn vị thuộc Bộ Công an. | Không lưu mẫu, hồ sơ gen, chỉ số xét nghiệm hay thông tin kỹ thuật sinh học. |
 | Kết luận chuyên môn | Sau thông báo đối khớp, cần văn bản kết luận huyết thống của đơn vị giám định hài cốt. | Không được suy ra danh tính bằng AI, ảnh phục dựng hoặc điểm giống nhau. |
-| Nơi quản lý mộ | Sở Nội vụ kiểm tra trong 5 ngày làm việc từ khi nhận thông báo kết quả. Ghi rõ cùng nơi quản lý hoặc đã chuyển thông tin đến Sở quản lý hồ sơ gốc. | Có lời nhắc và căn cứ. Chưa có lịch nghỉ hoặc đồng hồ tính hạn pháp lý. |
+| Nơi quản lý mộ | Sở Nội vụ kiểm tra trong 5 ngày làm việc từ khi nhận thông báo kết quả. Ghi rõ cùng nơi quản lý hoặc đã chuyển thông tin đến Sở quản lý hồ sơ gốc. | Có lời nhắc, căn cứ và hạn 5 ngày làm việc. Chỉ trừ thứ Bảy và Chủ nhật, chưa trừ ngày lễ. Không dùng làm căn cứ pháp lý. |
 | Nơi quản lý hồ sơ gốc | Phối hợp Công an cấp tỉnh xác minh đại diện hoặc người hưởng trợ cấp thờ cúng. Khi đủ căn cứ, ghi quyết định do Sở Nội vụ nơi quản lý hồ sơ gốc ban hành. | Lưu số, nơi, ngày và nội dung đề xuất. Tài khoản đồ án không ký hay phát hành quyết định. |
 | Báo tin và cập nhật | Ghi căn cứ giấy báo tin mộ. Thông báo nội bộ chỉ gửi đúng nội dung đã duyệt cho đại diện còn quyền. Xác nhận nhận là mốc riêng. | Việc xử lý tại nơi quản lý mộ, cập nhật bia mộ, giấy báo và cơ sở dữ liệu chính thức nằm ngoài đồ án. Mốc 5 ngày làm việc khi tiếp nhận lại phần mẫu còn lại kèm biên bản có điểm bắt đầu riêng theo Quyết định 51. |
 | Duyệt, sửa và thu hồi | Cán bộ khác kiểm tra hoặc trả lại. Đính chính có số mới, lưu lịch sử và phải duyệt lại. Quyền được kiểm tra khi tải, gửi và xác nhận. | Duyệt chéo, tên trạng thái và nút xác nhận là biện pháp kiểm soát của đồ án. Chúng không phải biểu mẫu pháp định. |
 
-**Mốc rà soát tiếp theo là 01/01/2027.** [Thông tư 205/2026/TT-BQP](https://vanban.chinhphu.vn/?classid=1&docid=220416&pageid=27160&typegroupid=6) ban hành ngày 26/11/2026 về quy trình và định mức kinh tế – kỹ thuật xác định danh tính hài cốt liệt sĩ còn thiếu thông tin. Tại ngày đối chiếu, thông tư chưa có hiệu lực. Cần đối chiếu văn bản chuyển tiếp, phụ lục, phân công địa bàn và hướng dẫn mới trước khi đổi quy trình.
+**Thông tư 205/2026/TT-BQP** ban hành ngày 26/11/2026, có hiệu lực từ 01/01/2027 và thay Thông tư 119/2023/TT-BQP. [Trang văn bản của Chính phủ](https://vanban.chinhphu.vn/?classid=1&docid=220416&pageid=27160&typegroupid=6), [bản đăng lại đã đọc ngày 31/12/2026](https://luatnguyen.vn/van-ban-moi/thong-tu-205-2026-tt-bqp-quy-dinh-quy-trinh-va-dinh-muc-kinh-te-ky-thuat-xac-dinh-danh-tinh-hai-cot-liet-si-con-thieu-thong-tin-do-bo-truong-bo-quoc-phong-ban-hanh-4915.html).
+
+| Nội dung đã đọc | Áp dụng trong đồ án |
+|---|---|
+| Ưu tiên phương pháp thực chứng, giám định ADN khi chưa đủ căn cứ | Lượt giám định chỉ lập từ hồ sơ đang rà soát |
+| Kho kiểm soát nhiệt độ, độ ẩm, ngập nước. Vận chuyển niêm phong, giữ điều kiện và ghi nhận sự cố | [Trạm đo và kiện bàn giao](bao-quan.md) |
+| Bàn giao kiểm tra mã, số lượng, tình trạng, niêm phong | Người nhận nhập lại niêm phong và số lượng, sai thì cách ly |
+| Không sửa hay xóa dữ liệu gốc, mọi bổ sung có người, thời gian, lý do | Lịch sử chỉ ghi thêm, chặn ở cơ sở dữ liệu |
+
+Chưa đọc hết phần sau của thông tư, gồm quy định chuyển tiếp và phụ lục biểu mẫu. Các hạn gửi kết quả trong thông tư chưa đưa vào phần mềm. Cần đối chiếu bản ký trước khi đổi quy trình.
 
 ## 3. Chính sách dữ liệu và giới hạn vận hành
 

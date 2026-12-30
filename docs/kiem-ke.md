@@ -50,12 +50,12 @@ Mọi đường dẫn dưới đây có tiền tố `/api/kiem-ke`. Sử dụng 
 
 | Yêu cầu | Nội dung và kết quả |
 |---|---|
-| GET, POST tại đường dẫn gốc | Danh sách theo người dùng. Cán bộ tạo bằng trường boolean `volunteer`, nhận `id`. Giá trị true giao cho tài khoản demo tinhnguyen. |
+| GET, POST tại đường dẫn gốc | Danh sách theo người dùng. Cán bộ tạo với `area`, `volunteer` và `assignee` là tài khoản tình nguyện viên, nhận `id`. Danh mục khu ở GET /khu. |
 | GET /{id} | Trả phiên, các ô hiện hành và lịch sử lượt. Giao diện cập nhật sau 2,5 giây khi phiên còn mở. |
 | POST /{id}/ping | Trình duyệt gửi mỗi 4,5 giây trong khi quét. Màn hình hiển thị tín hiệu trong 12 giây gần nhất, không xác nhận camera vật lý. |
 | POST /{id}/scan | Gửi id, position, source, sharpness và jpeg dạng base64. Nguồn DEMO, EXTRA, FILE hoặc CAMERA. Với bia trực tiếp, detection là HOG_MLP_V1, score từ 0 đến 1 và JPEG 320 × 400. Với QR, bỏ trống score và gửi ảnh 288 × 136. Kết quả CLEAR, BLUR hoặc DUPLICATE. |
 | POST /{id}/review | Trường event trỏ đến lượt hiện hành. approve bằng true để duyệt hoặc false để yêu cầu quét lại. inscription là phần chữ đã đối chiếu, tối đa 1.200 ký tự, chỉ dùng khi duyệt ảnh bia trực tiếp. |
-| POST /{id}/close | Khóa phiên đã đủ sáu ô APPROVED. Cập nhật phiên đã đóng trả 409. |
+| POST /{id}/close | Khóa phiên khi mọi ô của khu đã APPROVED. Cập nhật phiên đã đóng trả 409. |
 
 ## Kiểm tra và tái tạo dữ liệu
 
@@ -72,3 +72,9 @@ npm.cmd test -- inventory.spec.ts vision.spec.ts
 Bài thử ngắt một yêu cầu gửi ảnh và kiểm tra khả năng thử lại. Đối chiếu riêng ảnh mờ A03, lượt lặp A02, vị trí thiếu A06 và số ô đã duyệt. Để đo giá trị sử dụng, ghi thời gian từ mở phiên đến duyệt xong trên cùng bộ thẻ cho cả nhập tay và quét. Báo tỷ lệ mã OCR đúng trước khi con người sửa. Tách kết quả webcam và video.
 
 Thẻ PNG và video WebM đã có trong mã nguồn. Khi muốn tạo lại, chạy `python scripts/inventory-fixtures.py` với Pillow, qrcode và imageio-ffmpeg trong môi trường riêng. Việc tạo lại sẽ thay các tệp mẫu. Đổi bố cục thẻ cần cập nhật tọa độ cắt, sau đó đo lại ngưỡng. Để thử thực địa cần quyền thu hình, quy tắc lưu giữ và tập đối chứng riêng.
+
+## Nối với hồ sơ
+
+Sau khi duyệt một ô, người tạo phiên mở mục **Gắn ảnh A01 vào hồ sơ** (theo mã ô đang chọn), chọn hồ sơ chưa đóng và ghi vì sao ảnh liên quan. Ảnh hiện ở mục **Đầu mối từ thực địa** của hồ sơ, chỉ cán bộ xem được. Gỡ ảnh phải ghi lý do, lịch sử vẫn còn. Đây là manh mối cần xác minh, không phải kết luận danh tính.
+
+Danh mục mẫu có khu A sáu ô và khu B bốn ô. Bộ thẻ QR chỉ dùng cho khu A.
