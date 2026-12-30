@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, date, post, type User } from "../../api";
+import { NewShipment } from "../iot/Shipments";
 interface Referral {
   id: string;
   destination: string;
@@ -13,6 +14,7 @@ interface Referral {
   relative_ref?: string;
   entered_by?: string;
   notice_text?: string;
+  due_at?: string | null;
 }
 const states: Record<string, string> = {
   DRAFT: "Đang lập phiếu",
@@ -140,6 +142,12 @@ function ReferralCard({
         {r.state ? states[r.state] : r.progress}
         {r.recipient ? " · " + r.recipient : ""}
       </p>
+      {r.due_at && (
+        <p className="due" data-late={Date.parse(r.due_at) < Date.now()}>
+          {Date.parse(r.due_at) < Date.now() ? "Quá hạn từ " : "Hạn xử lý "}
+          {date(r.due_at)} · 5 ngày làm việc, chưa trừ ngày lễ
+        </p>
+      )}
       <button
         className="link"
         type="button"
@@ -166,6 +174,10 @@ function ReferralCard({
             ))}
           </ol>
           {events.error && <p role="alert">{events.error.message}</p>}
+          {user.role === "OFFICER" &&
+            ["DRAFT", "SENT"].includes(r.state ?? "") && (
+              <NewShipment referralId={r.id} />
+            )}
           {r.state === "ROUTING" && (
             <p className="hint">
               Sở Nội vụ nơi quản lý mộ kiểm tra trong 5 ngày làm việc kể từ khi

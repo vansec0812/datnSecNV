@@ -91,3 +91,52 @@
     font-size: 13px;
   }
 }
+.station-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.station-cards button {
+  display: grid;
+  gap: 4px;
+  justify-content: stretch;
+  align-content: start;
+  text-align: left;
+  background: white;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 14px 16px;
+}
+.station-cards button[aria-pressed="true"] {
+  background: #e7ede7;
+  border-color: #35634c;
+}
+.station-cards span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.station-cards [data-alert="true"] span {
+  color: #862e24;
+  font-weight: 600;
+}
+.station-chart {
+  margin: 18px 0 0;
+}
+.station-chart figcaption {
+  font-weight: 600;
+  font-size: 14px;
+}
+.limit-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+}
+.job-grid .station-latest {
+  padding: 16px;
+  gap: 14px 24px;
+}
+.job-grid .station-latest strong {
+  font-size: 18px;
+}
