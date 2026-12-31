@@ -2,7 +2,7 @@
 
 Ứng dụng web cho đồ án tốt nghiệp của Nguyễn Văn Séc. Một người dân gửi đầu mối về liệt sĩ, cán bộ tiếp nhận và chia sẻ diễn biến với thân nhân đã được cấp quyền. Bản demo chạy trên máy cá nhân với một đơn vị tiếp nhận mô phỏng.
 
-Trang chủ công khai giới thiệu kênh tiếp nhận, hướng dẫn VNeID và văn bản có nguồn. Nội dung được đối chiếu thủ công ngày 14/12/2026. Xem [quy trình, căn cứ và giới hạn](docs/chinh-sach.md) trước khi trình diễn. Chỉ dùng dữ liệu giả lập.
+Trang chủ công khai giới thiệu kênh tiếp nhận, hướng dẫn VNeID và văn bản có nguồn. Nội dung được đối chiếu thủ công ngày 14/12/2026. Kế hoạch đầy đủ ở [plan.md](plan.md). Xem [quy trình, căn cứ và giới hạn](docs/chinh-sach.md) trước khi trình diễn. Chỉ dùng dữ liệu giả lập.
 
 ## Chạy trên Windows
 
