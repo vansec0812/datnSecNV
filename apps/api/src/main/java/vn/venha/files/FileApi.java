@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
@@ -101,10 +100,11 @@ public class FileApi {
   }
 
   @GetMapping("/tep/{id}")
-  ResponseEntity<FileSystemResource> download(@PathVariable UUID id, Authentication a) {
+  ResponseEntity<byte[]> download(@PathVariable UUID id, Authentication a) {
     var row =
         db
-            .sql("select case_id,original_name,content_type,shared from attachment where id=?")
+            .sql(
+                "select case_id,original_name,content_type,shared,sha256 from attachment where id=?")
             .param(id)
             .query()
             .listOfRows()
@@ -113,6 +113,12 @@ public class FileApi {
             .orElseThrow(CaseRules::missing);
     rules.access((UUID) row.get("case_id"), a);
     if (role(a, "FAMILY") && !Boolean.TRUE.equals(row.get("shared"))) throw missing();
+    byte[] bytes = read(id);
+    String state = check(bytes, (String) row.get("sha256"));
+    if (state.equals("MISSING") || state.equals("CHANGED")) {
+      report(id, (UUID) row.get("case_id"), a);
+      conflict("Tệp không còn khớp bản đã nhận nên không được tải. Cán bộ đã được báo.");
+    }
     desk.log(a.getName(), "FILE_DOWNLOAD", "FILE", id);
     return ResponseEntity.ok()
         .cacheControl(CacheControl.noStore())
@@ -123,6 +129,55 @@ public class FileApi {
                 .build()
                 .toString())
         .contentType(MediaType.parseMediaType((String) row.get("content_type")))
-        .body(new FileSystemResource(root.resolve(id.toString())));
+        .body(bytes);
+  }
+
+  private byte[] read(UUID id) {
+    try {
+      return Files.readAllBytes(root.resolve(id.toString()));
+    } catch (IOException e) {
+      return null;
+    }
+  }
+
+  /** UNKNOWN: tệp nhận trước khi hệ thống lưu mã SHA-256. */
+  static String check(byte[] bytes, String expected) {
+    if (bytes == null) return "MISSING";
+    if (expected == null) return "UNKNOWN";
+    return sha256(bytes).equals(expected.strip()) ? "OK" : "CHANGED";
+  }
+
+  private void report(UUID file, UUID caseId, Authentication a) {
+    desk.log(a.getName(), "FILE_MISMATCH", "FILE", file);
+    if (!desk.once("file:" + file)) return;
+    var row =
+        db.sql("select code,assigned_to from case_file where id=?")
+            .param(caseId)
+            .query()
+            .singleRow();
+    desk.notifyAssigned(
+        (String) row.get("assigned_to"),
+        "Hồ sơ " + row.get("code") + " có tệp không còn khớp bản đã nhận",
+        "/ho-so/" + caseId);
+  }
+
+  /** So từng tệp gốc với mã SHA-256 ghi lúc nhận. */
+  @GetMapping("/ho-so/{id}/toan-ven")
+  List<Map<String, Object>> integrity(@PathVariable UUID id, Authentication a) {
+    require(role(a, "OFFICER"));
+    rules.access(id, a);
+    var result = new ArrayList<Map<String, Object>>();
+    for (var row :
+        db.sql(
+                "select id,original_name,sha256 from attachment where case_id=? order by original_name")
+            .param(id)
+            .query()
+            .listOfRows()) {
+      UUID file = (UUID) row.get("id");
+      String state = check(read(file), (String) row.get("sha256"));
+      if (state.equals("MISSING") || state.equals("CHANGED")) report(file, id, a);
+      result.add(Map.of("id", file, "name", row.get("original_name"), "state", state));
+    }
+    return result;
   }
 }

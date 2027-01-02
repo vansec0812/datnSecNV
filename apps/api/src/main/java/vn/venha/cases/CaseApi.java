@@ -50,11 +50,65 @@ public class CaseApi {
               (select max(e.created_at) from case_event e where e.case_id=c.id) as updated_at
             from case_file c
             where ? or c.owner=? or exists(select 1 from tracking_grant g where g.case_id=c.id and g.username=? and g.state='GRANTED')
-            order by c.created_at desc
+            order by c.created_at desc limit 500
             """)
         .params(role(a, "OFFICER"), a.getName(), role(a, "OFFICER"), a.getName(), a.getName())
         .query()
         .listOfRows();
+  }
+
+  static final int PAGE = 20;
+
+  /** Tìm không dấu ở máy chủ và chia trang, để danh sách dài vẫn mở nhanh. */
+  @GetMapping("/hang-doi")
+  Map<String, Object> queue(
+      @RequestParam(defaultValue = "") @Size(max = 100) String q,
+      @RequestParam(defaultValue = "") String status,
+      @RequestParam(defaultValue = "false") boolean mine,
+      @RequestParam(defaultValue = "1") @Min(1) @Max(100000) int page,
+      Authentication a) {
+    boolean officer = role(a, "OFFICER");
+    String visible =
+        " from case_file c where (:officer or c.owner=:me or exists(select 1 from tracking_grant g where g.case_id=c.id and g.username=:me and g.state='GRANTED'))"
+            + " and (not :mine or (:officer and c.assigned_to=:me))"
+            + " and (:q='' or unaccent(lower(c.title||' '||c.code||' '||c.location)) like '%'||replace(replace(replace(unaccent(lower(:q)),'\\','\\\\'),'%','\\%'),'_','\\_')||'%')";
+    var params =
+        Map.of(
+            "officer", officer, "me", a.getName(), "mine", mine, "q", q.strip(), "status", status);
+    var counts = new TreeMap<String, Long>();
+    for (var row :
+        db.sql("select c.status,count(*) as n" + visible + " group by c.status")
+            .params(params)
+            .query()
+            .listOfRows()) counts.put((String) row.get("status"), (Long) row.get("n"));
+    var items =
+        db.sql(
+                """
+                select p.*,(select display_name from account where username=p.assigned_to) as assigned_name,
+                  :officer and p.assigned_to is not distinct from :me as mine,
+                  (select max(e.created_at) from case_event e where e.case_id=p.id) as updated_at
+                from (select c.id,c.code,c.title,c.location,c.status,c.created_at,c.assigned_to
+                """
+                    + visible
+                    + " and (:status='' or c.status=:status) order by c.created_at desc,c.id limit "
+                    + PAGE
+                    + " offset :skip) p order by p.created_at desc,p.id")
+            .params(params)
+            .param("skip", (page - 1) * PAGE)
+            .query()
+            .listOfRows();
+    long all = counts.values().stream().mapToLong(Long::longValue).sum();
+    return Map.of(
+        "items",
+        items,
+        "counts",
+        counts,
+        "all",
+        all,
+        "total",
+        status.isEmpty() ? all : counts.getOrDefault(status, 0L),
+        "size",
+        PAGE);
   }
 
   @PostMapping
@@ -161,7 +215,7 @@ public class CaseApi {
   @PostMapping("/{id}/trang-thai")
   @Transactional
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  void move(@PathVariable UUID id, @Valid @RequestBody Move input, Authentication a) {
+  public void move(@PathVariable UUID id, @Valid @RequestBody Move input, Authentication a) {
     rules.access(id, a);
     CaseFile c = records.lockCase(id).orElseThrow(CaseRules::missing);
     boolean officer = role(a, "OFFICER");
@@ -255,7 +309,7 @@ public class CaseApi {
 
   @PostMapping("/{id}/ghi-chu")
   @ResponseStatus(HttpStatus.CREATED)
-  void addNote(@PathVariable UUID id, @Valid @RequestBody Text input, Authentication a) {
+  public void addNote(@PathVariable UUID id, @Valid @RequestBody Text input, Authentication a) {
     require(role(a, "OFFICER"));
     rules.access(id, a);
     note(id, input.body().strip(), a);
