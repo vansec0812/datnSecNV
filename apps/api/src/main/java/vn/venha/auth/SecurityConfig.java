@@ -17,6 +17,14 @@ public class SecurityConfig {
     return new BCryptPasswordEncoder();
   }
 
+  /** BCrypt chỉ nhận 72 byte, chữ có dấu chiếm nhiều hơn một byte. */
+  public static void checkPassword(String password) {
+    if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72)
+      throw new org.springframework.web.server.ResponseStatusException(
+          org.springframework.http.HttpStatus.BAD_REQUEST,
+          "Mật khẩu quá dài. Chữ có dấu chiếm nhiều chỗ hơn, hãy rút ngắn lại.");
+  }
+
   @Bean
   UserDetailsService accounts(JdbcClient sql) {
     return name ->
@@ -59,7 +67,12 @@ public class SecurityConfig {
         .formLogin(
             form ->
                 form.loginProcessingUrl("/api/login")
-                    .successHandler((req, res, auth) -> res.setStatus(204))
+                    .successHandler(
+                        (req, res, auth) -> {
+                          req.getSession()
+                              .setAttribute(ActiveAccountFilter.LOGIN_AT, java.time.Instant.now());
+                          res.setStatus(204);
+                        })
                     .failureHandler((req, res, ex) -> res.setStatus(401)))
         .logout(
             logout ->

@@ -8,8 +8,12 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** Khóa tài khoản có hiệu lực ngay, kể cả với phiên đang mở. Tạo trong SecurityConfig. */
+/**
+ * Khóa tài khoản hoặc đổi mật khẩu có hiệu lực ngay, kể cả với phiên đang mở. Tạo trong
+ * SecurityConfig.
+ */
 class ActiveAccountFilter extends OncePerRequestFilter {
+  static final String LOGIN_AT = "LOGIN_AT";
   private final JdbcClient db;
 
   ActiveAccountFilter(JdbcClient db) {
@@ -20,14 +24,18 @@ class ActiveAccountFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
+    var session = request.getSession(false);
+    var login = session == null ? null : (java.time.Instant) session.getAttribute(LOGIN_AT);
     var user = SecurityContextHolder.getContext().getAuthentication();
     if (user != null
         && !(user instanceof AnonymousAuthenticationToken)
-        && !db.sql("select exists(select 1 from account where username=? and active)")
-            .param(user.getName())
+        && !db.sql(
+                "select exists(select 1 from account where username=? and active and (password_changed_at is null or password_changed_at<=?))")
+            .params(
+                user.getName(),
+                java.sql.Timestamp.from(login == null ? java.time.Instant.EPOCH : login))
             .query(Boolean.class)
             .single()) {
-      var session = request.getSession(false);
       if (session != null) session.invalidate();
       SecurityContextHolder.clearContext();
       response.setStatus(401);
