@@ -36,6 +36,8 @@ import { Official } from "./components/Official";
 import { Preservation } from "./features/iot/Preservation";
 import { InboxBell, InboxPage } from "./features/inbox/Inbox";
 import { AdminPage } from "./features/admin/AdminPage";
+import { AgentPage } from "./features/agent/AgentPage";
+import { PasswordPage } from "./features/account/PasswordPage";
 
 const Inventory = lazy(() => import("./features/inventory/Inventory"));
 const client = new QueryClient({
@@ -118,6 +120,17 @@ function Portal() {
               path="/gui-tin"
               element={
                 user.role === "REPORTER" ? <NewCase /> : <Navigate to="/" />
+              }
+            />
+            <Route path="/tai-khoan" element={<PasswordPage user={user} />} />
+            <Route
+              path="/tro-ly"
+              element={
+                user.role === "OFFICER" ? (
+                  <AgentPage />
+                ) : (
+                  <Navigate to="/" replace />
+                )
               }
             />
             <Route path="/hop-viec" element={<InboxPage user={user} />} />

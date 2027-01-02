@@ -1,0 +1,29 @@
+.agent-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 18px;
+  align-items: start;
+}
+.agent-presets {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.agent-presets button {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+.agent-grid pre {
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 13px;
+  background: #f4f6f0;
+  padding: 10px;
+}
+@media (max-width: 900px) {
+  .agent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

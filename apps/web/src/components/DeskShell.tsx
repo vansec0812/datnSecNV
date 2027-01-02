@@ -10,10 +10,23 @@ import {
   ClipboardList,
   Bell,
   ShieldCheck,
+  MessageSquareText,
+  KeyRound,
 } from "lucide-react";
 import { type User } from "../api";
 export const collaborator = (u: User) =>
   u.role === "VOLUNTEER" || u.role === "RESTORER";
+const crumbs: Record<string, string> = {
+  "/kiem-ke": "Kiểm kê nghĩa trang",
+  "/thong-bao": "Tin và hướng dẫn",
+  "/bao-quan": "Kho và vận chuyển",
+  "/hop-viec": "Hộp việc",
+  "/quan-tri": "Quản trị",
+  "/cong-viec": "Công việc hỗ trợ",
+  "/theo-doi": "Quyền theo dõi",
+  "/tro-ly": "Trợ lý tra cứu",
+  "/tai-khoan": "Tài khoản",
+};
 export function DeskShell({
   user,
   children,
@@ -76,6 +89,12 @@ export function DeskShell({
               Kho và vận chuyển
             </NavLink>
           )}
+          {user.role === "OFFICER" && (
+            <NavLink to="/tro-ly">
+              <MessageSquareText size={18} />
+              Trợ lý tra cứu
+            </NavLink>
+          )}
           {admin && (
             <NavLink to="/quan-tri">
               <ShieldCheck size={18} />
@@ -90,6 +109,10 @@ export function DeskShell({
             <Newspaper size={18} />
             Tin và hướng dẫn
           </NavLink>
+          <NavLink to="/tai-khoan">
+            <KeyRound size={18} />
+            Đổi mật khẩu
+          </NavLink>
         </nav>
         <div className="rail-account">
           <FolderHeart size={22} />
@@ -101,22 +124,7 @@ export function DeskShell({
       </aside>
       <main className="desk-content" id="noi-dung">
         <div className="desk-crumb">
-          Về Nhà <span>/</span>{" "}
-          {pathname === "/kiem-ke"
-            ? "Kiểm kê nghĩa trang"
-            : pathname === "/thong-bao"
-              ? "Tin và hướng dẫn"
-              : pathname === "/bao-quan"
-                ? "Kho và vận chuyển"
-                : pathname === "/hop-viec"
-                  ? "Hộp việc"
-                  : pathname === "/quan-tri"
-                    ? "Quản trị"
-                    : pathname.startsWith("/cong-viec")
-                      ? "Công việc hỗ trợ"
-                      : pathname === "/theo-doi"
-                        ? "Quyền theo dõi"
-                        : "Quản lý hồ sơ"}
+          Về Nhà <span>/</span> {crumbs[pathname] ?? "Quản lý hồ sơ"}
         </div>
         {children}
       </main>
