@@ -8,3 +8,4 @@ target/
 *.log
 playwright-report/
 test-results/
+/sao-luu/
