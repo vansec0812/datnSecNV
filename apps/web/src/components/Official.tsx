@@ -28,6 +28,13 @@ const channels = [
 ];
 const notices = [
   [
+    "21/12/2026",
+    "Chính phủ",
+    "Nghị quyết 50/2026/NQ-CP sửa đổi Nghị quyết 26/2026/NQ-CP, mở rộng đơn vị tham gia giám định ADN",
+    "https://lsvn.vn/ban-hanh-co-che-moi-ve-giam-dinh-adn-hai-cot-liet-si-a184722.html",
+    "Nguồn là bài báo, cần đối chiếu bản ký",
+  ],
+  [
     "09/12/2026",
     "Báo Điện tử Chính phủ",
     "Sơ kết chiến dịch 500 ngày đêm, tập trung xác định danh tính liệt sĩ trước 27/7/2027",
@@ -38,7 +45,7 @@ const notices = [
     "Bộ Quốc phòng",
     "Thông tư 205/2026/TT-BQP về quy trình và định mức kinh tế – kỹ thuật xác định danh tính hài cốt liệt sĩ còn thiếu thông tin",
     "https://vanban.chinhphu.vn/?classid=1&docid=220416&pageid=27160&typegroupid=6",
-    "Có hiệu lực từ 01/01/2027",
+    "Đang có hiệu lực từ 01/01/2027, thay Thông tư 119/2023/TT-BQP",
   ],
   [
     "24/11/2026",
@@ -139,8 +146,8 @@ export function Official() {
         <div>
           <h2>Thông báo và văn bản</h2>
           <p>
-            Đối chiếu thủ công ngày 14/12/2026. Xem bản gốc tại trang của cơ
-            quan ban hành.
+            Đối chiếu thủ công ngày 14/12/2026, bổ sung ngày 02/01/2027. Xem bản
+            gốc tại trang của cơ quan ban hành.
           </p>
           <a className="source" href={campaign}>
             Theo dõi chuyên đề Chính phủ <ArrowUpRight size={17} />

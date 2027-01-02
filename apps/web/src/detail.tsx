@@ -123,6 +123,16 @@ function Files({
       api("/tep/" + id + "/chia-se?shared=" + value, { method: "PUT" }),
     onSuccess: refresh,
   });
+  const check = useMutation({
+    mutationFn: () =>
+      api<{ id: string; name: string; state: string }[]>(
+        "/ho-so/" + info.id + "/toan-ven",
+      ),
+  });
+  const wrong = check.data?.filter((f) =>
+      ["MISSING", "CHANGED"].includes(f.state),
+    ),
+    unknown = check.data?.filter((f) => f.state === "UNKNOWN").length;
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
@@ -158,6 +168,31 @@ function Files({
           )}
         </div>
       ))}
+      {user.role === "OFFICER" && info.files.length > 0 && (
+        <p>
+          <button
+            className="link"
+            disabled={check.isPending}
+            onClick={() => check.mutate()}
+          >
+            Kiểm tra tệp còn nguyên vẹn
+          </button>
+        </p>
+      )}
+      {wrong &&
+        (wrong.length ? (
+          <p role="alert">
+            Không còn khớp bản đã nhận: {wrong.map((f) => f.name).join(", ")}.
+            Không dùng các tệp này, hãy phục hồi từ bản sao lưu.
+          </p>
+        ) : (
+          <p role="status">
+            Các tệp khớp mã SHA-256 ghi lúc nhận.
+            {!!unknown &&
+              ` ${unknown} tệp cũ chưa có mã nên không kiểm tra được.`}
+          </p>
+        ))}
+      {check.error && <p role="alert">{check.error.message}</p>}
       {user.role !== "FAMILY" && info.status !== "CLOSED" && (
         <form onSubmit={submit}>
           <label>
@@ -209,6 +244,11 @@ export function CaseDetail({ user }: { user: User }) {
         <MapPin size={16} />
         {info.location} <span className="pill">{labels[info.status]}</span>
       </p>
+      {user.role === "OFFICER" && (
+        <p>
+          <Link to={"/tro-ly?ho-so=" + info.id}>Hỏi trợ lý về hồ sơ này</Link>
+        </p>
+      )}
       <ProgressStrip status={info.status} />
       <div className="columns">
         <div>

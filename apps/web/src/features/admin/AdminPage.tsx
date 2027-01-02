@@ -26,10 +26,88 @@ export const logNames: Record<string, string> = {
   ACCOUNT_CREATE: "Tạo tài khoản",
   ACCOUNT_LOCK: "Khóa tài khoản",
   ACCOUNT_UNLOCK: "Mở khóa tài khoản",
+  PASSWORD_CHANGE: "Đổi mật khẩu",
+  FILE_MISMATCH: "Phát hiện tệp sai lệch",
+  AGENT_READ: "Trợ lý đọc hồ sơ",
+  HOLIDAY_ADD: "Thêm ngày nghỉ",
+  HOLIDAY_REMOVE: "Bỏ ngày nghỉ",
 };
+interface Holiday {
+  day: string;
+  name: string;
+  source: string;
+}
+function Holidays() {
+  const cache = useQueryClient();
+  const refresh = () => cache.invalidateQueries({ queryKey: ["holidays"] });
+  const list = useQuery({
+    queryKey: ["holidays"],
+    queryFn: () => api<Holiday[]>("/quan-tri/ngay-nghi"),
+  });
+  const add = useMutation({
+    mutationFn: (data: FormData) =>
+      post("/quan-tri/ngay-nghi", Object.fromEntries(data)),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: (day: string) =>
+      api("/quan-tri/ngay-nghi/" + day, { method: "DELETE" }),
+    onSuccess: refresh,
+  });
+  return (
+    <section className="panel">
+      <h2>Ngày nghỉ khi tính hạn</h2>
+      <p className="hint">
+        Hạn theo ngày làm việc bỏ qua thứ Bảy, Chủ nhật và các ngày dưới đây.
+        Cập nhật hằng năm theo thông báo chính thức.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          const form = e.currentTarget;
+          add.mutate(new FormData(form), { onSuccess: () => form.reset() });
+        }}
+      >
+        <label>
+          Ngày
+          <input name="day" type="date" required />
+        </label>
+        <label>
+          Tên ngày nghỉ
+          <input name="name" required maxLength={140} />
+        </label>
+        <label>
+          Căn cứ
+          <input name="source" required maxLength={300} />
+        </label>
+        <button disabled={add.isPending}>Thêm ngày nghỉ</button>
+      </form>
+      {(list.error || add.error || remove.error) && (
+        <p role="alert">{(list.error || add.error || remove.error)?.message}</p>
+      )}
+      {list.data?.map((h) => (
+        <div className="file" key={h.day}>
+          <div>
+            <strong>{h.day.split("-").reverse().join("/")}</strong> · {h.name}
+            <br />
+            <small>{h.source}</small>
+          </div>
+          <button
+            className="link"
+            disabled={remove.isPending}
+            aria-label={"Bỏ ngày nghỉ " + h.day}
+            onClick={() => remove.mutate(h.day)}
+          >
+            Bỏ
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
 export function AdminPage({ user }: { user: User }) {
   const cache = useQueryClient(),
-    [tab, setTab] = useState<"accounts" | "log">("accounts"),
+    [tab, setTab] = useState<"accounts" | "log" | "holidays">("accounts"),
     [done, setDone] = useState("");
   const list = useQuery({
     queryKey: ["accounts"],
@@ -68,8 +146,16 @@ export function AdminPage({ user }: { user: User }) {
         <button aria-pressed={tab === "log"} onClick={() => setTab("log")}>
           Nhật ký truy cập
         </button>
+        <button
+          aria-pressed={tab === "holidays"}
+          onClick={() => setTab("holidays")}
+        >
+          Ngày nghỉ
+        </button>
       </nav>
-      {tab === "accounts" ? (
+      {tab === "holidays" ? (
+        <Holidays />
+      ) : tab === "accounts" ? (
         <>
           <details className="panel">
             <summary>Tạo tài khoản</summary>

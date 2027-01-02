@@ -15,6 +15,9 @@ interface Referral {
   entered_by?: string;
   notice_text?: string;
   due_at?: string | null;
+  due_days?: number;
+  due_basis?: string;
+  result_sent_at?: string | null;
 }
 const states: Record<string, string> = {
   DRAFT: "Đang lập phiếu",
@@ -42,6 +45,7 @@ const names: Record<string, string> = {
   RESUME: "Tiếp tục xử lý",
   REMAINS: "Ghi căn cứ nguồn hài cốt",
   RELATIVE: "Ghi căn cứ nguồn thân nhân",
+  RESULT_SENT: "Ghi đã gửi kết quả hài cốt để đối khớp",
   MATCH: "Ghi thông báo đối khớp của đơn vị thuộc Bộ Công an",
   GRAVE_SAME: "Đã đối chiếu · cùng nơi quản lý mộ và hồ sơ gốc",
   GRAVE_FORWARD: "Đã đối chiếu và chuyển tới Sở Nội vụ quản lý hồ sơ gốc",
@@ -67,6 +71,7 @@ function options(r: Referral, user: User): string[] {
       return [
         ...(!r.remains_ref ? ["REMAINS"] : []),
         ...(!r.relative_ref ? ["RELATIVE"] : []),
+        ...(r.remains_ref && !r.result_sent_at ? ["RESULT_SENT"] : []),
         ...(r.remains_ref && r.relative_ref ? ["MATCH"] : []),
         "NEED_INFO",
         "INCONCLUSIVE",
@@ -145,7 +150,8 @@ function ReferralCard({
       {r.due_at && (
         <p className="due" data-late={Date.parse(r.due_at) < Date.now()}>
           {Date.parse(r.due_at) < Date.now() ? "Quá hạn từ " : "Hạn xử lý "}
-          {date(r.due_at)} · 5 ngày làm việc, chưa trừ ngày lễ
+          {date(r.due_at)} · {r.due_days} ngày làm việc, đã trừ ngày lễ ·{" "}
+          {r.due_basis}
         </p>
       )}
       <button

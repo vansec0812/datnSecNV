@@ -16,6 +16,9 @@ export interface Shipment {
   created_at: string;
   departed_at: string | null;
   received_at: string | null;
+  content: "REMAINS" | "RELATIVE";
+  collected_at: string | null;
+  store_before?: string;
   case_id?: string;
   case_code?: string;
   destination?: string;
@@ -53,8 +56,28 @@ const steps: Record<string, string> = {
   RELEASE: "Kết thúc cách ly",
   CANCEL: "Hủy kiện",
 };
+const contents = { REMAINS: "Mẫu hài cốt", RELATIVE: "Mẫu thân nhân" };
+/** Mẫu thân nhân phải vào bảo quản dài hạn trong 72 giờ kể từ khi thu. */
+function StoreLimit({ s }: { s: Shipment }) {
+  if (!s.store_before || s.state === "CANCELLED") return null;
+  const end = Date.parse(s.received_at ?? new Date().toISOString()),
+    hours = (Date.parse(s.store_before) - end) / 3600000;
+  return (
+    <p className="due" data-late={hours < 0}>
+      Cần bảo quản dài hạn trước {date(s.store_before)}
+      {s.received_at
+        ? hours < 0
+          ? " · khi nhận đã quá hạn"
+          : " · đã nhận trong hạn"
+        : hours < 0
+          ? " · đã quá 72 giờ"
+          : " · còn " + Math.floor(hours) + " giờ"}
+    </p>
+  );
+}
 export function NewShipment({ referralId }: { referralId: string }) {
-  const cache = useQueryClient();
+  const cache = useQueryClient(),
+    [content, setContent] = useState("REMAINS");
   const stations = useQuery({
     queryKey: ["stations"],
     queryFn: () =>
@@ -70,6 +93,9 @@ export function NewShipment({ referralId }: { referralId: string }) {
         ...Object.fromEntries(data),
         referralId,
         itemCount: Number(data.get("itemCount")),
+        collectedAt: data.get("collectedAt")
+          ? new Date(String(data.get("collectedAt"))).toISOString()
+          : null,
       }),
     onSuccess: () => cache.invalidateQueries({ queryKey: ["shipments"] }),
   });
@@ -106,6 +132,26 @@ export function NewShipment({ referralId }: { referralId: string }) {
                   ))}
               </select>
             </label>
+            <label>
+              Loại mẫu trong kiện
+              <select
+                name="content"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+              >
+                {Object.entries(contents).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {content === "RELATIVE" && (
+              <label>
+                Thời điểm thu mẫu sớm nhất
+                <input name="collectedAt" type="datetime-local" required />
+              </label>
+            )}
             <label>
               Mã niêm phong
               <input name="sealCode" required maxLength={60} />
@@ -229,8 +275,9 @@ function ShipmentDetail({ id, user }: { id: string; user: User }) {
       <p>
         Hộp <Link to={"/bao-quan?tram=" + s.station}>{s.station}</Link> · người
         gửi {s.sender}
-        {s.receiver && " · người nhận " + s.receiver}
+        {s.receiver && " · người nhận " + s.receiver} · {contents[s.content]}
       </p>
+      <StoreLimit s={s} />
       {s.seal_code ? (
         <p>
           Niêm phong <strong>{s.seal_code}</strong> · {s.item_count} đơn vị

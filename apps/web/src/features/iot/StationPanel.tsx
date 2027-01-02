@@ -34,6 +34,14 @@ interface Snapshot {
   };
   readings: Point[];
   alerts: Alert[];
+  visits: {
+    id: string;
+    name: string;
+    purpose: string;
+    started_at: string;
+    ended_at: string | null;
+    mine: boolean;
+  }[];
 }
 export const alertNames: Record<string, string> = {
   OFFLINE: "Mất tín hiệu",
@@ -42,6 +50,7 @@ export const alertNames: Record<string, string> = {
   LID_OPEN: "Nắp hộp đang mở",
   WATER: "Phát hiện nước",
   BATTERY: "Pin yếu",
+  DOOR: "Cửa kho mở khi chưa đăng ký",
 };
 const advice: Record<string, string> = {
   OFFLINE:
@@ -52,6 +61,7 @@ const advice: Record<string, string> = {
     "Kiểm tra niêm phong và lập biên bản nếu không do người phụ trách mở.",
   WATER: "Kiểm tra ngay nguồn nước và di chuyển tư liệu nếu cần.",
   BATTERY: "Pin dưới 20%. Thay hoặc sạc trước khi vận chuyển.",
+  DOOR: "Không có ai đăng ký vào kho lúc cửa mở. Kiểm tra tại chỗ và ghi lại người đã vào.",
 };
 export const number = (value: number) =>
   value.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
@@ -161,6 +171,64 @@ function Chart({
   );
 }
 
+function Visits({
+  base,
+  visits,
+  refresh,
+}: {
+  base: string;
+  visits: Snapshot["visits"];
+  refresh: () => Promise<unknown>;
+}) {
+  const inside = visits.some((v) => v.mine && !v.ended_at);
+  const save = useMutation({
+    mutationFn: (purpose?: string) =>
+      purpose === undefined
+        ? post(base + "/ra-vao/ket-thuc", {})
+        : post(base + "/ra-vao", { purpose }),
+    onSuccess: refresh,
+  });
+  return (
+    <section className="station-sheet">
+      <h2>Sổ ra vào kho</h2>
+      <p className="hint">
+        Đăng ký trước khi mở cửa. Cửa mở mà không có ai đăng ký sẽ thành cảnh
+        báo.
+      </p>
+      {inside ? (
+        <button
+          disabled={save.isPending}
+          onClick={() => save.mutate(undefined)}
+        >
+          Tôi đã ra và đóng cửa
+        </button>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate(String(new FormData(e.currentTarget).get("purpose")));
+          }}
+        >
+          <label>
+            Mục đích vào kho
+            <input name="purpose" required maxLength={400} />
+          </label>
+          <button disabled={save.isPending}>Đăng ký vào kho</button>
+        </form>
+      )}
+      {save.error && <p role="alert">{save.error.message}</p>}
+      {visits.map((v) => (
+        <p key={v.id}>
+          <strong>{v.name}</strong> · {date(v.started_at)}{" "}
+          {v.ended_at ? "đến " + date(v.ended_at) : "· đang ở trong kho"}
+          <br />
+          <small>{v.purpose}</small>
+        </p>
+      ))}
+    </section>
+  );
+}
+
 export function StationPanel({ station }: { station: string }) {
   const base = "/iot/stations/" + station,
     cache = useQueryClient();
@@ -261,9 +329,9 @@ export function StationPanel({ station }: { station: string }) {
                 Pin<strong>{stale ? "—" : latest.battery + "%"}</strong>
               </div>
             )}
-            {box && latest.lidOpen !== null && (
+            {latest.lidOpen !== null && (
               <div>
-                Nắp hộp
+                {box ? "Nắp hộp" : "Cửa kho"}
                 <strong>{stale ? "—" : latest.lidOpen ? "Mở" : "Đóng"}</strong>
               </div>
             )}
@@ -359,6 +427,7 @@ export function StationPanel({ station }: { station: string }) {
           </section>
         </>
       )}
+      {!box && <Visits base={base} visits={data.visits} refresh={refresh} />}
       <section className="station-sheet">
         <h2>Lịch sử cảnh báo</h2>
         {!data.alerts.length ? (
@@ -394,7 +463,7 @@ export function StationPanel({ station }: { station: string }) {
             {[
               ["HUMID", "Phát 3 số đo ẩm cao"],
               ["HOT", "Phát 3 số đo nóng"],
-              ...(box ? [["LID_OPEN", "Mở nắp hộp"]] : []),
+              ["LID_OPEN", box ? "Mở nắp hộp" : "Mở cửa kho"],
               ["WATER", "Có nước"],
               ["NORMAL", "Gửi số đo bình thường"],
             ].map(([id, label]) => (
@@ -428,14 +497,14 @@ export function StationPanel({ station }: { station: string }) {
                   "temperatureMin",
                   "Nhiệt độ thấp nhất (°C)",
                   s.temperature_min,
-                  -40,
+                  -85,
                   60,
                 ],
                 [
                   "temperatureMax",
                   "Nhiệt độ cao nhất (°C)",
                   s.temperature_max,
-                  -40,
+                  -85,
                   60,
                 ],
               ] as const
