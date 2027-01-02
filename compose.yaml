@@ -30,6 +30,16 @@ services:
       IOT_LAB_KEY: ${IOT_LAB_KEY:-}
       IOT_DEVICE_KEY: ${IOT_DEVICE_KEY:-}
       IOT_BOX_KEY: ${IOT_BOX_KEY:-}
+      IOT_COLD_KEY: ${IOT_COLD_KEY:-}
+      # Trợ lý tra cứu. Để trống thì tắt, các chức năng khác vẫn chạy.
+      AGENT_PROVIDER: ${AGENT_PROVIDER:-auto}
+      AGENT_DAILY_LIMIT: ${AGENT_DAILY_LIMIT:-30}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Run init-demo.ps1}
       MQTT_URL: tcp://mqtt:1883
       MQTT_API_PASSWORD: ${MQTT_API_PASSWORD:?Run init-demo.ps1}
@@ -49,10 +59,11 @@ services:
       MQTT_API_PASSWORD: ${MQTT_API_PASSWORD:?Run init-demo.ps1}
       IOT_LAB_KEY: ${IOT_LAB_KEY:-}
       IOT_BOX_KEY: ${IOT_BOX_KEY:-}
+      IOT_COLD_KEY: ${IOT_COLD_KEY:-}
       IOT_DEVICE_KEY: ${IOT_DEVICE_KEY:-}
     volumes:
       - mqtt:/mosquitto/data
-  # Hai trạm ảo, bật bằng --profile iot.
+  # Ba trạm ảo, bật bằng --profile iot.
   tram-kho:
     build: ./apps/device
     profiles: [iot]
@@ -76,6 +87,20 @@ services:
     volumes:
       - tram:/data
     # Broker chỉ giữ bản tin sau khi API đã đăng ký kênh lần đầu.
+    depends_on:
+      mqtt: {condition: service_started}
+      api: {condition: service_healthy}
+  tu-luu-mau:
+    build: ./apps/device
+    profiles: [iot]
+    environment:
+      STATION: tu-01
+      STATION_KEY: ${IOT_COLD_KEY:-}
+      SCENARIO: ${IOT_SCENARIO:-NORMAL}
+      BASE_TEMPERATURE: "-50"
+      HOT_TEMPERATURE: "-12"
+    volumes:
+      - tram:/data
     depends_on:
       mqtt: {condition: service_started}
       api: {condition: service_healthy}
