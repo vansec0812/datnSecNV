@@ -1,3 +1,4 @@
+import { signIn } from "./help";
 import { test, expect, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -7,22 +8,14 @@ const base = "/api/kiem-ke";
 
 async function open(page: Page) {
   const req = page.request;
-  async function post(url: string, data: unknown, form = false) {
+  async function post(url: string, data: unknown) {
     const { header, token } = await (await req.get("/api/csrf")).json();
     return req.post(url, {
       headers: { [header]: token },
-      ...(form ? { form: data as Record<string, string> } : { data }),
+      data,
     });
   }
-  expect(
-    (
-      await post(
-        "/api/login",
-        { username: "canbo", password: process.env.OFFICER_PASSWORD! },
-        true,
-      )
-    ).status(),
-  ).toBe(204);
+  await signIn(req, "canbo", process.env.OFFICER_PASSWORD!);
   const { id } = await (await post(base, { volunteer: false })).json();
   await page.goto("/kiem-ke");
   await page.getByLabel("Chọn phiên").selectOption(id);

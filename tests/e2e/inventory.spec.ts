@@ -2,25 +2,10 @@ import { test, expect, type APIRequestContext } from "@playwright/test";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { env, send, signIn } from "./help";
 
-async function token(request: APIRequestContext) {
-  const csrf = await (await request.get("/api/csrf")).json();
-  return { [csrf.header]: csrf.token };
-}
-async function login(
-  request: APIRequestContext,
-  username: string,
-  key: string,
-) {
-  const res = await request.post("/api/login", {
-    headers: await token(request),
-    form: { username, password: process.env[key]! },
-  });
-  expect(res.status()).toBe(204);
-}
-async function send(req: APIRequestContext, url: string, data: unknown) {
-  return req.post(url, { headers: await token(req), data });
-}
+const login = (request: APIRequestContext, username: string, key: string) =>
+  signIn(request, username, env[key]);
 const base = "/api/kiem-ke";
 test("Kiểm kê qua hai video, đồng bộ lại và duyệt đủ từng ô", async ({
   page,

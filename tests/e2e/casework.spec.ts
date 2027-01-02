@@ -5,28 +5,10 @@ import {
   type Playwright,
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { env, login as signedIn, send, submitLogin, token } from "./help";
 
-async function token(c: APIRequestContext) {
-  const csrf = await (await c.get("/api/csrf")).json();
-  return { [csrf.header]: csrf.token };
-}
-async function login(
-  p: Playwright,
-  url: string,
-  name: string,
-  variable: string,
-) {
-  const c = await p.request.newContext({ baseURL: url });
-  const r = await c.post("/api/login", {
-    headers: await token(c),
-    form: { username: name, password: process.env[variable]! },
-  });
-  expect(r.status()).toBe(204);
-  return c;
-}
-async function send(c: APIRequestContext, path: string, data: unknown) {
-  return c.post(path, { headers: await token(c), data });
-}
+const login = (p: Playwright, url: string, name: string, variable: string) =>
+  signedIn(p, url, name, env[variable]);
 test("Hồ sơ, tư liệu và quyền theo dõi qua API thực", async ({
   playwright,
   baseURL,
@@ -192,10 +174,7 @@ test("Điện thoại · đăng nhập, gửi tin, mở lại hồ sơ và đăn
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.getByLabel("Tên tài khoản").fill("nguoidan");
   await page.getByLabel("Mật khẩu").fill(process.env.REPORTER_PASSWORD!);
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Đăng nhập" })
-    .click();
+  await submitLogin(page);
   await page.getByRole("link", { name: "Gửi thông tin" }).click();
   await page.getByLabel("Tiêu đề").fill("Nhật ký minh họa");
   await page.getByLabel("Địa danh").fill("Địa danh mẫu");
@@ -245,13 +224,13 @@ test("Trang chủ · kênh chính thức, menu và hướng dẫn trên nhiều 
   await page.getByLabel("Mở menu").click();
   await page.getByRole("link", { name: "Thông báo", exact: true }).click();
   await expect(page.locator("#thong-bao")).toContainText(
-    "Có hiệu lực từ 01/01/2027",
+    "Đang có hiệu lực từ 01/01/2027",
   );
   await expect(page.locator(".hero a").first()).toHaveAttribute(
     "href",
     "tel:18008022",
   );
-  await expect(page.locator(".news-row")).toHaveCount(5);
+  await expect(page.locator(".news-row")).toHaveCount(6);
   await page.locator("#huong-dan summary").first().click();
   await expect(page.locator("details[open] p")).toContainText("BCD QUOCGIA");
 });

@@ -5,35 +5,8 @@ import {
   type Playwright,
 } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { login, send, token } from "./help";
 
-async function token(c: APIRequestContext) {
-  const csrf = await (await c.get("/api/csrf")).json();
-  return { [csrf.header]: csrf.token };
-}
-async function login(
-  p: Playwright,
-  url: string,
-  username: string,
-  password: string,
-) {
-  const c = await p.request.newContext({ baseURL: url });
-  // Nginx giới hạn 10 lần đăng nhập mỗi phút khi nhiều bài chạy liền nhau.
-  for (let attempt = 0; ; attempt++) {
-    const r = await c.post("/api/login", {
-      headers: await token(c),
-      form: { username, password },
-    });
-    if (r.status() !== 429 || attempt === 6) {
-      expect(r.status(), username).toBe(204);
-      return c;
-    }
-    console.log("Đăng nhập bị giới hạn 429, thử lại:", username);
-    await new Promise((done) => setTimeout(done, 7000));
-  }
-}
-async function send(c: APIRequestContext, path: string, data: unknown) {
-  return c.post(path, { headers: await token(c), data });
-}
 async function refused(
   r: Awaited<ReturnType<typeof send>>,
   status: number,
@@ -192,7 +165,7 @@ test("Cầu nối · phụ trách, kiện niêm phong, hộp đo, giám định 
     expect((await step(reviewer, "RECEIVE", 1, receipt)).status()).toBe(204);
     const arrived = await (await reviewer.get(ship)).json();
     expect(arrived.state).toBe("QUARANTINED");
-    expect(arrived.journey.t_max).toBe(35);
+    expect(arrived.journey.t_max).toBe(30);
     expect(arrived.journey.alerts.map((a: { kind: string }) => a.kind)).toEqual(
       ["TEMPERATURE"],
     );

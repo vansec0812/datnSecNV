@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { submitLogin } from "./help";
 
 test("Bàn cán bộ · lọc hồ sơ, trạm đo và kiện bàn giao", async ({ page }) => {
   test.setTimeout(180000);
@@ -8,21 +9,7 @@ test("Bàn cán bộ · lọc hồ sơ, trạm đo và kiện bàn giao", async 
   await page.getByRole("button", { name: "Đăng nhập" }).click();
   await page.getByLabel("Tên tài khoản").fill("canbo");
   await page.getByLabel("Mật khẩu").fill(process.env.OFFICER_PASSWORD!);
-  // Bài chạy trước có thể đã dùng hết lượt đăng nhập trong phút của Nginx.
-  for (let attempt = 0; ; attempt++) {
-    const reply = page.waitForResponse("**/api/login");
-    await page
-      .getByRole("dialog")
-      .getByRole("button", { name: "Đăng nhập" })
-      .click();
-    const status = (await reply).status();
-    if (status !== 429 || attempt === 6) {
-      expect(status).toBe(204);
-      break;
-    }
-    console.log("Đăng nhập bị giới hạn 429, thử lại");
-    await page.waitForTimeout(7000);
-  }
+  await submitLogin(page);
   await expect(
     page.getByRole("heading", { name: "Bàn tiếp nhận" }),
   ).toBeVisible({ timeout: 15000 });
@@ -59,8 +46,11 @@ test("Bàn cán bộ · lọc hồ sơ, trạm đo và kiện bàn giao", async 
   await expect(page.getByRole("status")).toContainText(
     "Không có cảnh báo đang mở",
   );
+  await page.getByRole("button", { name: /tu-01/ }).click();
+  await expect(page.getByText("Sổ ra vào kho")).toBeVisible();
+  await check("tu");
   await page.getByRole("button", { name: /archive-01/ }).click();
-  await expect(page.getByText("Thiết bị thật")).toBeVisible();
+  await expect(page.getByText("Thiết bị thật", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Kiện bàn giao" }).click();
   await expect(
     page.getByRole("heading", { name: "Kiện bàn giao" }),
@@ -71,5 +61,14 @@ test("Bàn cán bộ · lọc hồ sơ, trạm đo và kiện bàn giao", async 
   await page.getByRole("link", { name: "Công việc hỗ trợ" }).click();
   await page.locator("summary").first().click();
   await check("work");
+  await page.getByRole("link", { name: "Trợ lý tra cứu" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Trợ lý tra cứu" }),
+  ).toBeVisible();
+  const past = page.locator(".job-link");
+  if (await past.count()) await past.first().click();
+  await check("assistant");
+  await page.getByRole("link", { name: "Đổi mật khẩu" }).click();
+  await check("account");
   expect(errors).toEqual([]);
 });

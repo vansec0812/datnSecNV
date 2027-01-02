@@ -1,3 +1,4 @@
+import { signIn } from "./help";
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
@@ -49,11 +50,7 @@ test("IoT · tách trạm, chống trùng, kiểm tra quyền và giữ lịch s
   expect(await send({ ...first, humidity: 64 })).toBe(409);
   expect(await send({ ...first, sampleId: randomUUID() })).toBe(409);
   expect((await request.get(lab)).status()).toBe(401);
-  const reporter = await request.post("/api/login", {
-    headers: await csrf(request),
-    form: { username: "nguoidan", password: process.env.REPORTER_PASSWORD! },
-  });
-  expect(reporter.status()).toBe(204);
+  await signIn(request, "nguoidan", process.env.REPORTER_PASSWORD!);
   expect(
     (
       await request.post("/api/iot/simulate", {
@@ -72,14 +69,7 @@ test("IoT · tách trạm, chống trùng, kiểm tra quyền và giữ lịch s
     ).status(),
   ).toBe(403);
   const officer = page.request;
-  expect(
-    (
-      await officer.post("/api/login", {
-        headers: await csrf(officer),
-        form: { username: "canbo", password: process.env.OFFICER_PASSWORD! },
-      })
-    ).status(),
-  ).toBe(204);
+  await signIn(officer, "canbo", process.env.OFFICER_PASSWORD!);
   for (const humidity of [71, 72, 73])
     expect(await send(packet(humidity))).toBe(201);
   const snapshot = async () => await (await officer.get(lab)).json();
