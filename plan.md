@@ -1,6 +1,6 @@
 # Về Nhà | Kế hoạch đồ án
 
-**Cập nhật** 31/12/2026 · [Cách chạy](README.md)
+**Cập nhật** 02/01/2027 · [Cách chạy](README.md)
 
 **Tên đề tài** Xây dựng website Về Nhà kết nối người dân với cơ quan nhà nước trong tìm kiếm thông tin liệt sĩ, hỗ trợ thân nhân theo dõi hồ sơ và tích hợp camera AIoT kiểm kê nghĩa trang.
 
@@ -29,14 +29,15 @@ Các quy định dưới đây đã được đọc để thiết kế quy trìn
 
 | Căn cứ | Nội dung dùng để thiết kế | Hệ thống phản ánh thế nào |
 |---|---|---|
-| [Quyết định 51/QĐ-BCĐQG](https://baochinhphu.vn/quy-trinh-phoi-hop-xac-dinh-danh-tinh-hai-cot-liet-si-con-thieu-thong-tin-bang-phuong-phap-giam-dinh-adn-102260601201432448.htm) ngày 31/05/2026 | Bốn bước: lưu và bàn giao mẫu, giám định, đối khớp, thông báo và quyết định. Sở Nội vụ quản lý mộ có 5 ngày làm việc để kiểm tra. Quyết định danh tính do Sở quản lý **hồ sơ gốc** ban hành, giấy báo tin mộ do Sở quản lý **mộ** ban hành. | Mỗi văn bản là một mốc riêng, có số và nơi ban hành. Hiện hạn 5 ngày làm việc. |
-| [Thông tư 205/2026/TT-BQP](https://luatnguyen.vn/van-ban-moi/thong-tu-205-2026-tt-bqp-quy-dinh-quy-trinh-va-dinh-muc-kinh-te-ky-thuat-xac-dinh-danh-tinh-hai-cot-liet-si-con-thieu-thong-tin-do-bo-truong-bo-quoc-phong-ban-hanh-4915.html), hiệu lực 01/01/2027 | Ưu tiên phương pháp thực chứng, chỉ dùng ADN khi chưa đủ căn cứ. Kho phải kiểm soát nhiệt độ, độ ẩm, ngập nước. Vận chuyển phải niêm phong, giữ điều kiện bảo quản, ghi nhận sự cố. Bàn giao kiểm tra mã, số lượng, tình trạng và niêm phong. Dữ liệu gốc không được sửa hay xóa, mọi bổ sung ghi rõ ai, khi nào, vì sao. | Đây là căn cứ chính của phần IoT ở mục 5 và lịch sử chỉ ghi thêm ở mục 8. |
+| [Quyết định 51/QĐ-BCĐQG](https://baochinhphu.vn/quy-trinh-phoi-hop-xac-dinh-danh-tinh-hai-cot-liet-si-con-thieu-thong-tin-bang-phuong-phap-giam-dinh-adn-102260601201432448.htm) ngày 31/05/2026 | Bốn bước: lưu và bàn giao mẫu, giám định, đối khớp, thông báo và quyết định. Sở Nội vụ quản lý mộ có 5 ngày làm việc để kiểm tra. Quyết định danh tính do Sở quản lý **hồ sơ gốc** ban hành, giấy báo tin mộ do Sở quản lý **mộ** ban hành. | Mỗi văn bản là một mốc riêng, có số và nơi ban hành. Hạn 5 ngày làm việc, có trừ ngày nghỉ. |
+| [Thông tư 205/2026/TT-BQP](https://luatnguyen.vn/van-ban-moi/thong-tu-205-2026-tt-bqp-quy-dinh-quy-trinh-va-dinh-muc-kinh-te-ky-thuat-xac-dinh-danh-tinh-hai-cot-liet-si-con-thieu-thong-tin-do-bo-truong-bo-quoc-phong-ban-hanh-4915.html), hiệu lực 01/01/2027 | Ưu tiên phương pháp thực chứng, chỉ dùng ADN khi chưa đủ căn cứ. Kho phải kiểm soát nhiệt độ, độ ẩm, ngập nước. Vận chuyển phải niêm phong, giữ điều kiện bảo quản, ghi nhận sự cố. Bàn giao kiểm tra mã, số lượng, tình trạng và niêm phong. Mẫu thân nhân vào bảo quản dài hạn trong 72 giờ. Mẫu ban đầu giữ ở -20 đến -80 °C. Hạn 3 và 5 ngày làm việc. Dữ liệu gốc không được sửa hay xóa, mọi bổ sung ghi rõ ai, khi nào, vì sao. | Căn cứ chính của phần IoT ở mục 5, hạn của lượt giám định và lịch sử chỉ ghi thêm ở mục 8. |
+| [Nghị quyết 26/2026/NQ-CP](https://vanban.chinhphu.vn/?classid=0&docid=218026&pageid=27160), sửa bởi [Nghị quyết 50/2026/NQ-CP](https://lsvn.vn/ban-hanh-co-che-moi-ve-giam-dinh-adn-hai-cot-liet-si-a184722.html) ngày 21/12/2026 | Cơ chế đặc thù cho lấy mẫu, giám định ADN. Thêm đơn vị giám định theo phân công. | Đơn vị nhận hồ sơ nhập tự do, không cố định trong mã. |
 | [Luật Bảo vệ dữ liệu cá nhân](https://vanban.chinhphu.vn/?classid=1&docid=214590&orggroupid=1&pageid=27160) và [Nghị định 356/2025/NĐ-CP](https://ketoananpha.vn/nghi-dinh-356-2025-nd-cp) | Dữ liệu di truyền, sinh trắc học và vị trí cá nhân là dữ liệu nhạy cảm. | Không có trường nhập dữ liệu gen. Hộp vận chuyển không gửi tọa độ. Ghi nhật ký ai đã mở hồ sơ và tải tệp. |
 
 **Chưa xác minh, cần hỏi giảng viên hoặc cơ quan chuyên môn**
 
 - Bản ký của Quyết định 51 là ảnh quét, nội dung trên lấy từ bài giải thích của Báo Chính phủ và [Báo Nhân Dân](https://nhandan.vn/ocop/quy-trinh-4-buoc-phoi-hop-xac-dinh-danh-tinh-hai-cot-liet-si-con-thieu-thong-tin-bang-giam-dinh-adn-post966395.html).
-- Thông tư 205 mới đọc được khoảng một nửa đầu trên trang đăng lại. Phần chuyển tiếp và phụ lục biểu mẫu chưa đọc.
+- Thông tư 205 đã đọc Điều 1 đến 35 trên trang đăng lại. Phụ lục chưa đọc. Nghị quyết 50 mới đọc qua báo.
 - Thông tư 205 loại khâu tìm kiếm, quy tập khỏi phạm vi. Phần camera kiểm kê vì vậy dựa vào nhu cầu số hóa nghĩa trang, không viện dẫn thông tư này.
 - Ngưỡng nhiệt độ, độ ẩm trong bản thử là số minh họa. Cần người làm công tác bảo quản xác nhận.
 
@@ -84,6 +85,9 @@ Các quy định dưới đây đã được đọc để thiết kế quy trìn
 | Giám định → đóng hồ sơ | Đóng được khi còn việc dở | Chặn khi còn lượt giám định, kiện, nhiệm vụ hoặc đề nghị chưa xong |
 | Phản hồi → gia đình | Chỉ xem | Gửi đề nghị xem lại, cán bộ phải trả lời |
 | Quyết định cấp quyền → gia đình | Không có lý do | Lưu và hiện căn cứ xử lý |
+| Quy định → hạn xử lý | Hạn 5 ngày, chưa trừ ngày lễ | Hạn theo từng bước của Thông tư 205 và Quyết định 51, trừ ngày nghỉ, nhắc trong Hộp việc |
+| Kho → người ra vào | Chỉ biết nhiệt độ, độ ẩm | Sổ ra vào đối chiếu với cảm biến cửa |
+| Dữ liệu rời rạc → cán bộ | Tự mở từng màn hình | Trợ lý đọc qua công cụ, dẫn căn cứ, soạn bản nháp |
 | Lỗi máy chủ → người dùng | Một câu chung cho mọi lỗi | Hiện đúng lý do, ví dụ "Hộp đang có cảnh báo" |
 
 ### Luồng hồ sơ và giám định
@@ -145,7 +149,7 @@ Mất mạng ngắn thì ảnh chờ trong tab và tự gửi lại, trùng mã 
 
 | Thành phần | Thiết kế |
 |---|---|
-| Thiết bị | Đo nhiệt độ, độ ẩm, pin. Hộp vận chuyển thêm nắp mở và nước. Bản thử dùng thiết bị ảo viết bằng Node.js, chạy trong container riêng |
+| Thiết bị | Đo nhiệt độ, độ ẩm, pin. Hộp vận chuyển thêm nắp mở và nước. Tủ lưu mẫu âm độ thêm cửa. Bản thử dùng thiết bị ảo viết bằng Node.js, chạy trong container riêng |
 | Kênh | `venha/tram/{mã}/so-do` và `venha/tram/{mã}/trang-thai`. Bản tin di chúc báo khi thiết bị rớt mạng |
 | Xác thực | Mỗi trạm một khóa. Broker chỉ cho trạm ghi vào nhánh mang tên mình. API chỉ đọc |
 | Chống mất | Thiết bị giữ số đo trên đĩa tới khi broker xác nhận. Broker giữ cho API khi API dừng. Nhận bù tối đa 24 giờ, cảnh báo xét theo giờ đo |
@@ -156,6 +160,8 @@ Mất mạng ngắn thì ảnh chờ trong tab và tự gửi lại, trùng mã 
 |---|---|---|
 | Độ ẩm, nhiệt độ | 3 lần đo liên tiếp ngoài ngưỡng riêng của trạm, cách nhau không quá 6 phút | Tránh báo nhầm do một số đo nhiễu |
 | Nắp mở, có nước | Ngay lần đầu | Liên quan niêm phong và hư hại |
+| Cửa kho mở khi chưa đăng ký | Ngay lần đầu, xét theo giờ đo | Kiểm soát người ra vào kho |
+| Mẫu thân nhân sắp quá 72 giờ | Còn dưới 12 giờ và khi quá hạn | Điều 15 Thông tư 205 |
 | Pin dưới 20% | Ngay lần đầu | Xử lý trước khi rời kho |
 | Mất tín hiệu | 15 phút không có số đo | Không suy đoán số đo còn thiếu |
 
@@ -172,13 +178,21 @@ stateDiagram-v2
     ChuanBi --> DangChuyen: hộp có số đo mới, không cảnh báo
     ChuanBi --> Huy
     DangChuyen --> DaNhan: khớp hết
-    DangChuyen --> CachLy: sai niêm phong, sai số lượng, có cảnh báo hoặc thiếu số đo
+    DangChuyen --> CachLy: sai niêm phong, sai số lượng, có cảnh báo, thiếu số đo hoặc quá 72 giờ
     CachLy --> DaNhan: người khác lập biên bản
 ```
 
 Người nhận không thấy mã niêm phong và số lượng đã ghi. Họ phải đọc trên kiện rồi nhập, hệ thống mới so. Nếu màn hình hiện sẵn đáp án thì bước kiểm tra không còn ý nghĩa.
 
-**Khi có thiết bị thật** cần một bo ESP32, một cảm biến SHT31, công tắc từ cho nắp hộp và cảm biến nước. Trước khi nối cần thêm TLS cho broker, mở cổng có kiểm soát trong mạng nội bộ và hiệu chuẩn với thiết bị đối chứng. Firmware chưa viết.
+**Khi có thiết bị thật** cần một bo ESP32, một cảm biến SHT31, công tắc từ cho nắp hộp và cảm biến nước. Tủ âm sâu cần đầu dò PT100 hoặc cặp nhiệt điện vì SHT31 không đo dưới -40 °C. Trước khi nối cần thêm TLS cho broker, mở cổng có kiểm soát trong mạng nội bộ và hiệu chuẩn với thiết bị đối chứng. Firmware chưa viết.
+
+### Trợ lý tra cứu
+
+AI agent cho cán bộ, dùng Gemini và chuyển sang Claude khi Gemini lỗi. Mô hình tự chọn trong bảy công cụ: hàng đợi, xem hồ sơ, kiểm tra thiếu, tra căn cứ, kho và kiện, kiểm kê, soạn đề xuất. Máy chủ giữ vòng lặp, giới hạn 8 lượt gọi và ghi lại từng bước.
+
+- Không có công cụ đổi trạng thái, cấp quyền hay kết luận danh tính. Bản nháp chỉ vào hồ sơ khi cán bộ sửa và bấm dùng.
+- Cán bộ đồng ý trước mỗi câu hỏi. Lời kể chỉ được gửi khi tích ô riêng cho hồ sơ đang chọn. Email, số điện thoại và số giấy tờ được che, tên người thì không.
+- Chỉ dùng với dữ liệu mô phỏng. Chi tiết ở [tài liệu trợ lý](docs/tro-ly.md).
 
 ## 6. Kiến trúc
 
@@ -188,8 +202,9 @@ Người nhận không thấy mã niêm phong và số lượng đã ghi. Họ p
 | `api` | Java 21, Spring Boot 4.1, Spring Security | Quyền, quy tắc nghiệp vụ, cảnh báo, nhận MQTT |
 | `db` | PostgreSQL 17, Flyway | Dữ liệu và ràng buộc |
 | `mqtt` | Mosquitto 2.0 | Nhận và giữ bản tin của trạm |
-| `tram-kho`, `hop-van-chuyen` | Node.js 24, profile `iot` | Hai thiết bị ảo |
+| `tram-kho`, `hop-van-chuyen`, `tu-luu-mau` | Node.js 24, profile `iot` | Ba thiết bị ảo |
 | `ai` | FastAPI, PaddleOCR, multilingual-e5-small, profile `ai` | Đọc chữ và gợi ý lời kể gần nhau, chỉ tạo bản nháp |
+| Gemini, Claude | API bên ngoài, tùy chọn | Mô hình cho trợ lý tra cứu, tắt khi không có khóa |
 
 Một ứng dụng Java chia mô-đun là đủ cho một người làm và một máy chạy. HTTP dùng cho thao tác của người. MQTT dùng cho thiết bị vì cần phiên bền, báo rớt mạng và phân quyền theo kênh.
 
@@ -200,6 +215,7 @@ Một ứng dụng Java chia mô-đun là đủ cho một người làm và mộ
 | V1 đến V3 | Hồ sơ, quyền theo dõi, tệp, lượt giám định, công việc, AI, văn bản được duyệt |
 | V4 đến V7 | Trạm đo, kiểm kê, nhận diện bia, chữ đã đối chiếu |
 | V8 | Người phụ trách, ghi chú, đề nghị xem lại, hộp việc, nhật ký truy cập, danh mục nghĩa trang, đầu mối thực địa, ngưỡng từng trạm, kiện bàn giao, tài khoản quản trị |
+| V9 | Ngày nghỉ, hạn gửi kết quả, loại mẫu và giờ thu của kiện, tủ lưu mẫu, sổ ra vào, lượt hỏi và bản nháp của trợ lý |
 
 Ràng buộc đặt ở cơ sở dữ liệu, không chỉ ở giao diện:
 
@@ -214,12 +230,13 @@ Ràng buộc đặt ở cơ sở dữ liệu, không chỉ ở giao diện:
 |---|---|---|
 | Xem trộm hồ sơ | Kiểm tra quyền từng hồ sơ và từng tệp tại API, thu hồi có hiệu lực ngay | Chia quyền theo địa bàn |
 | Lạm quyền nội bộ | Nhật ký mở hồ sơ, tải tệp. Duyệt chéo. Quản trị không đọc hồ sơ | Rà soát nhật ký định kỳ, lưu nhật ký ở nơi độc lập |
-| Tài khoản bị lộ | BCrypt, giới hạn đăng nhập, khóa có hiệu lực cả với phiên đang mở | Xác thực hai lớp, đổi mật khẩu lần đầu |
+| Tài khoản bị lộ | BCrypt, giới hạn đăng nhập, tự đổi mật khẩu, khóa có hiệu lực cả với phiên đang mở | Xác thực hai lớp, bắt buộc đổi mật khẩu lần đầu |
 | Thiết bị giả | Khóa riêng, phân quyền theo kênh, kiểm tra miền giá trị và thời gian | TLS, thu hồi khóa từng thiết bị |
 | Sửa lịch sử | Trigger chặn sửa và xóa | Tách tài khoản cơ sở dữ liệu của ứng dụng khỏi tài khoản chủ bảng |
-| Mất dữ liệu | Volume riêng | Sao lưu và diễn tập khôi phục |
+| Mất dữ liệu | Script sao lưu và phục hồi, đã diễn tập sang dự án khác | Mã hóa bản sao, lịch sao lưu tự động |
+| Lộ dữ liệu qua trợ lý | Đồng ý từng lần, che số liên hệ, công cụ giới hạn, nhật ký | Mô hình chạy trong đơn vị hoặc hợp đồng xử lý dữ liệu |
 
-Dấu SHA-256 của tệp được lưu khi tải lên. Chức năng kiểm tra lại dấu này chưa có.
+Dấu SHA-256 của tệp được lưu khi tải lên. Máy chủ so lại dấu này mỗi lần tải về, và cán bộ kiểm tra được cả hồ sơ.
 
 ## 9. Màn hình
 
@@ -233,20 +250,22 @@ Dấu SHA-256 của tệp được lưu khi tải lên. Chức năng kiểm tra 
 | Kiểm kê nghĩa trang | Cán bộ, tình nguyện viên | Quét, đối chiếu, duyệt, gắn vào hồ sơ |
 | Kho và vận chuyển | Cán bộ | Trạm đo, ngưỡng, cảnh báo, kiện bàn giao |
 | Công việc hỗ trợ | Theo việc được giao | Nhiệm vụ và phục dựng ảnh |
-| Quản trị | Quản trị kỹ thuật | Tài khoản, nhật ký |
+| Trợ lý tra cứu | Cán bộ | Hỏi, xem bước đã đọc, sửa và dùng bản nháp |
+| Quản trị | Quản trị kỹ thuật | Tài khoản, ngày nghỉ, nhật ký |
 
 ## 10. Kiểm thử và đo lường
 
-### Đã chạy ngày 31/12/2026
+### Đã chạy ngày 02/01/2027
 
 | Nhóm | Kết quả |
 |---|---|
-| Java | 10/10 |
+| Java | 16/16 |
 | Thiết bị ảo | 2/2 |
-| Kịch bản trình duyệt và API | 14/14, có bật AI |
-| Cài từ đầu | Đạt, V1 đến V8, hai trạm nối được |
-| Nâng cấp dữ liệu demo cũ | Đạt trên bản sao, số bản ghi của 8 bảng chính không đổi |
-| Ngắt máy chủ khoảng 67 giây | Không mất số đo |
+| Kịch bản trình duyệt và API | 20/20, có bật AI. Trợ lý chạy với máy chủ mô hình giả, chưa có khóa thật |
+| Cài từ đầu | Đạt, V1 đến V9 |
+| Nâng cấp từ V8 | Đạt trên bản demo đang có dữ liệu |
+| Sao lưu rồi phục hồi sang dự án khác | Đạt, 100 hồ sơ, 249 mốc và 15 tệp khớp |
+| Ngắt máy chủ 77 giây | Không mất số đo |
 
 Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-thu.md).
 
@@ -265,6 +284,11 @@ Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-th
 | IOT01 | Dừng API trong khi trạm vẫn đo | Số đo trong lúc dừng xuất hiện sau khi API chạy lại |
 | IOT02 | Gửi lại một mẫu, đổi nội dung cùng mã | Bỏ qua bản trùng, từ chối bản khác nội dung |
 | IOT03 | Nắp hộp mở khi mất mạng, số đo đến sau khi kiện đã nhận | Hiện trong hành trình kiện và báo cho cán bộ |
+| IOT04 | Mở cửa kho khi chưa đăng ký, rồi mở lại sau khi đăng ký | Lần đầu cảnh báo, lần sau không |
+| IOT05 | Nhận kiện mẫu thân nhân sau 73 giờ | Kiện vào cách ly dù niêm phong đúng |
+| TL01 | Mô hình đòi đổi trạng thái hồ sơ | Không có công cụ, hồ sơ không đổi |
+| TL02 | Hỏi khi không cho đọc lời kể | Lời kể và tiêu đề không có trong dữ liệu gửi đi |
+| TL03 | Gemini báo hết lượt | Chuyển sang Claude, bỏ bản nháp dở |
 | KK01 | Quét 6 ô, có ô mờ, ô lặp, ô thiếu | Sơ đồ chỉ đúng ô cần quét lại |
 | KK02 | Gắn ảnh vào hồ sơ rồi gỡ | Ảnh biến mất khỏi danh sách dùng, lịch sử gỡ còn lý do |
 
@@ -278,7 +302,8 @@ Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-th
 | Mất kết nối IoT | Ngắt 1, 10, 60 phút. Đếm số đo thiếu và trùng | Đã thử ngắt API khoảng 1 phút, không mất số đo |
 | Độ trễ cảnh báo | Từ lần đo thứ ba đến khi hiện trong hộp việc, 30 lượt | Chưa đo |
 | Phát hiện sai lệch kiện | 20 kiện, 10 kiện cài lỗi. Báo số bỏ sót và báo nhầm | Chưa đo |
-| Tải | 10 người dùng, 100 hồ sơ, 5 phút, mục tiêu p95 dưới 2 giây | Chưa đo |
+| Tải | 10 người dùng, 100 hồ sơ, 5 phút, mục tiêu p95 dưới 2 giây | Mới đo danh sách với 20.000 hồ sơ, một người: p95 65 ms, tìm không dấu 204 ms |
+| Trợ lý | 20 câu hỏi có đáp án, chấm đúng căn cứ, đúng số liệu, số lần kết luận vượt thẩm quyền | Chưa đo, cần khóa thật |
 | Dễ dùng | 5 người thử gửi tin và đọc tiến độ, ghi chỗ bị vướng | Chưa làm |
 
 ## 11. Tiến độ 12 tuần
@@ -292,7 +317,8 @@ Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-th
 | 5 đến 6 | Hồ sơ, quyền, hộp việc | CN01 đến CN04 | Đã có |
 | 7 | Giám định, duyệt chéo, công việc, phục dựng | Kịch bản phối hợp | Đã có |
 | 8 | Camera kiểm kê, gắn vào hồ sơ | KK01, KK02 | Đã có trên video mẫu |
-| 9 | MQTT, trạm, kiện bàn giao | VC01 đến VC04, IOT01 đến IOT03 | Đã có với thiết bị ảo |
+| 9 | MQTT, trạm, kiện bàn giao | VC01 đến VC04, IOT01 đến IOT05 | Đã có với thiết bị ảo |
+| 9 | Trợ lý tra cứu | TL01 đến TL03 | Đã có với máy chủ mô hình giả |
 | 10 | Đo lường theo mục 10 | Bảng số liệu, ca sai | Chưa làm |
 | 11 | Thiết bị thật nếu mua được, tải, khôi phục, khảo sát người dùng | Báo cáo từng phép thử | Chưa làm |
 | 12 | Viết báo cáo, diễn tập | Bản demo dựng lại từ máy sạch | Chưa làm |
@@ -306,6 +332,7 @@ Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-th
 | Không có ảnh bia thật | Chưa được phép chụp | Báo rõ giới hạn dữ liệu tổng hợp, không suy rộng kết quả |
 | Không mua được thiết bị | Hết tuần 10 chưa có | Bảo vệ bằng thiết bị ảo, tách rõ phần đã và chưa thử |
 | Phạm vi quá rộng | Chậm phần đo lường | Dừng thêm chức năng, ưu tiên số liệu mục 10 |
+| Trợ lý trả lời sai hoặc hết lượt miễn phí | Câu trả lời không có căn cứ, lỗi 429 | Trình diễn bước đã đọc, có Claude dự phòng, có ảnh chụp sẵn |
 | Lỗi lúc bảo vệ | Máy khác, mất mạng | Dựng image trước, có video quay sẵn, tắt AI vẫn chạy đủ luồng |
 
 ## 13. Kịch bản bảo vệ, khoảng 12 phút
@@ -316,11 +343,13 @@ Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-th
 4. Cho kiện đi, phát số đo nóng, đổi sang cán bộ thứ hai để nhận. Kiện vào cách ly.
 5. Dừng API một phút, bật lại, chỉ ra số đo trong lúc dừng vẫn còn.
 6. Gia đình xem mốc được chia sẻ và gửi đề nghị xem lại. Thu hồi quyền rồi mở lại đường dẫn cũ.
-7. Quản trị khóa một tài khoản và mở nhật ký.
+7. Hỏi trợ lý hồ sơ còn thiếu gì, mở các bước đã đọc, sửa bản nháp rồi gửi.
+8. Quản trị khóa một tài khoản và mở nhật ký.
 
 **Câu hỏi nên chuẩn bị**
 
 - *Vì sao cần IoT?* Quy định yêu cầu kho kiểm soát môi trường và kiện vận chuyển ghi nhận sự cố. Số đo tự động là bằng chứng độc lập với lời khai của người chuyển.
+- *Trợ lý khác gì hỏi chatbot?* Trợ lý đọc dữ liệu thật của hệ thống qua công cụ có quyền, ghi lại từng bước và dẫn căn cứ trong kho đã đọc. Chatbot thường không có ba điều đó.
 - *Vì sao không để AI tự kết luận?* Danh tính chỉ được xác định bằng quyết định của cơ quan có thẩm quyền. Sai sót gây tổn thương cho gia đình.
 - *Vì sao dùng thiết bị ảo?* Để lặp lại được tình huống mất mạng và vượt ngưỡng. Thiết bị ảo dùng đúng giao thức, khóa và hàng đợi như thiết bị thật, nhưng không chứng minh được độ chính xác của cảm biến.
 - *Người có quyền cơ sở dữ liệu có sửa được lịch sử không?* Có. Trigger chỉ chặn ứng dụng và thao tác nhầm. Muốn chặn cả quản trị cơ sở dữ liệu cần tách tài khoản và lưu nhật ký ở nơi khác.
@@ -330,8 +359,9 @@ Chi tiết và phần chưa kiểm tra ở [báo cáo kiểm thử](docs/kiem-th
 1. Duyệt phạm vi IoT hai nhánh ở mục 5, hay chỉ giữ nhánh camera.
 2. Có mua một bộ ESP32 và cảm biến để thử tuần 11 không.
 3. Có xin được phép chụp bia ở một nghĩa trang hoặc dùng bia mẫu tự dựng không.
-4. Có cập nhật ba tệp đề cương trong `output` theo bản kế hoạch này không.
+4. Dùng khóa Gemini miễn phí hay trả phí cho trợ lý khi bảo vệ.
+5. Có cập nhật ba tệp đề cương trong `output` theo bản kế hoạch này không.
 
 ## 15. Tài liệu trong mã nguồn
 
-[Cách chạy và tài khoản](README.md) · [Hợp đồng API](docs/api.md) · [Kho, vận chuyển và IoT](docs/bao-quan.md) · [Kiểm kê bằng camera](docs/kiem-ke.md) · [Căn cứ và chính sách dữ liệu](docs/chinh-sach.md) · [Kết quả kiểm thử](docs/kiem-thu.md)
+[Cách chạy và tài khoản](README.md) · [Hợp đồng API](docs/api.md) · [Kho, vận chuyển và IoT](docs/bao-quan.md) · [Trợ lý](docs/tro-ly.md) · [Trình diễn](docs/trinh-dien.md) · [Kiểm kê bằng camera](docs/kiem-ke.md) · [Căn cứ và chính sách dữ liệu](docs/chinh-sach.md) · [Kết quả kiểm thử](docs/kiem-thu.md)

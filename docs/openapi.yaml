@@ -36,7 +36,7 @@ paths:
               required: [scenario]
               properties:
                 scenario: {type: string, enum: [NORMAL, HUMID, HOT, LID_OPEN, WATER]}
-                station: {type: string, enum: [lab-01, box-01], default: lab-01}
+                station: {type: string, enum: [lab-01, box-01, tu-01], default: lab-01}
       responses:
         "204": {description: Đã ghi mẫu thử}
         "400": {description: Sai kịch bản}
@@ -58,7 +58,7 @@ paths:
                 sampleId: {type: string, format: uuid}
                 measuredAt: {type: string, format: date-time}
                 humidity: {type: number, minimum: 0, maximum: 100}
-                temperature: {type: number, minimum: -40, maximum: 125}
+                temperature: {type: number, minimum: -90, maximum: 125}
                 battery: {type: integer, minimum: 0, maximum: 100}
                 lidOpen: {type: boolean}
                 water: {type: boolean}
@@ -71,7 +71,7 @@ paths:
         "409": {description: Trùng mã khác nội dung hoặc sai thứ tự thời gian}
   "/iot/stations/{station}":
     parameters:
-      - {in: path, name: station, required: true, schema: {type: string, enum: [lab-01, box-01, archive-01]}}
+      - {in: path, name: station, required: true, schema: {type: string, enum: [lab-01, box-01, archive-01, tu-01]}}
     get:
       summary: Đọc dữ liệu trạm và lịch sử cảnh báo
       responses:
@@ -80,7 +80,7 @@ paths:
         "403": {description: Chỉ dành cho cán bộ}
   "/iot/stations/{station}/alerts/{id}/ack":
     parameters:
-      - {in: path, name: station, required: true, schema: {type: string, enum: [lab-01, box-01, archive-01]}}
+      - {in: path, name: station, required: true, schema: {type: string, enum: [lab-01, box-01, archive-01, tu-01]}}
       - {in: path, name: id, required: true, schema: {type: string, format: uuid}}
     post:
       summary: Ghi nhận cảnh báo đang mở
@@ -930,4 +930,178 @@ paths:
         "200": {description: "Thành công"}
         "403": {description: "Thiếu quyền hoặc CSRF"}
         "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}
+
+  "/ho-so/hang-doi":
+    get:
+      summary: "Hàng đợi có tìm kiếm không dấu và chia trang"
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: mine, in: query, schema: {type: boolean}}
+        - {name: page, in: query, schema: {type: integer}}
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+
+  "/ho-so/{id}/toan-ven":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: "So tệp với SHA-256 ghi lúc nhận"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không có hoặc không thuộc quyền"}
+
+  "/toi/mat-khau":
+    post:
+      summary: "Đổi mật khẩu và kết thúc mọi phiên"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current, next]
+              properties:
+                current: {type: string}
+                next: {type: string, minLength: 12}
+      responses:
+        "204": {description: "Thành công"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+
+  "/quan-tri/ngay-nghi":
+    get:
+      summary: "Ngày nghỉ khi tính hạn"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+    post:
+      summary: "Thêm ngày nghỉ"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [day, name, source]
+              properties:
+                day: {type: string, format: date}
+                name: {type: string}
+                source: {type: string}
+      responses:
+        "201": {description: "Đã tạo"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}
+
+  "/quan-tri/ngay-nghi/{day}":
+    parameters:
+      - {name: day, in: path, required: true, schema: {type: string}}
+    delete:
+      summary: "Bỏ ngày nghỉ"
+      responses:
+        "204": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không có hoặc không thuộc quyền"}
+
+  "/iot/stations/{station}/ra-vao":
+    parameters:
+      - {name: station, in: path, required: true, schema: {type: string}}
+    post:
+      summary: "Đăng ký vào kho"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [purpose]
+              properties:
+                purpose: {type: string}
+      responses:
+        "201": {description: "Đã tạo"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}
+
+  "/iot/stations/{station}/ra-vao/ket-thuc":
+    parameters:
+      - {name: station, in: path, required: true, schema: {type: string}}
+    post:
+      summary: "Kết thúc lượt vào kho của mình"
+      responses:
+        "204": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}
+
+  "/tro-ly":
+    get:
+      summary: "Nhà cung cấp, lượt còn lại và câu hỏi của mình"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+    post:
+      summary: "Đặt câu hỏi"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question, allowStory, consent]
+              properties:
+                question: {type: string, maxLength: 1000}
+                caseId: {type: string, format: uuid}
+                allowStory: {type: boolean}
+                consent: {type: boolean, const: true}
+      responses:
+        "202": {description: "Đã xếp hàng"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}
+
+  "/tro-ly/{id}":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: "Câu trả lời, từng bước, bản nháp và căn cứ"
+      responses:
+        "200": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không có hoặc không thuộc quyền"}
+
+  "/tro-ly/de-xuat/{id}/dung":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      summary: "Đưa bản nháp đã sửa vào hồ sơ"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body]
+              properties:
+                body: {type: string, maxLength: 2000}
+                version: {type: integer}
+      responses:
+        "204": {description: "Thành công"}
+        "400": {description: "Thiếu hoặc sai dữ liệu"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không có hoặc không thuộc quyền"}
+        "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}
+
+  "/tro-ly/de-xuat/{id}/bo":
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}}
+    post:
+      summary: "Bỏ bản nháp"
+      responses:
+        "204": {description: "Thành công"}
+        "403": {description: "Thiếu quyền hoặc CSRF"}
+        "404": {description: "Không có hoặc không thuộc quyền"}
         "409": {description: "Trái quy tắc nghiệp vụ, xem trường message"}

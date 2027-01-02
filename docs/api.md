@@ -7,7 +7,10 @@
 | GET /csrf | — | JSON có header và token |
 | POST /login | Form URL encoded gồm username, password | 204 khi tạo phiên thành công, 401 nếu sai |
 | GET /me · POST /logout | Cookie phiên | Tài khoản hiện tại hoặc kết thúc phiên |
-| GET /ho-so | Cookie phiên | Các hồ sơ được phép xem theo thứ tự mới nhất |
+| GET /ho-so | Cookie phiên | Tối đa 500 hồ sơ mới nhất được phép xem, dùng cho ô chọn |
+| GET /ho-so/hang-doi | q, status, mine, page | Mỗi trang 20 hồ sơ, tìm không dấu. Trả items, counts theo trạng thái, all, total, size |
+| GET /ho-so/{id}/toan-ven | Cán bộ | Từng tệp kèm state là OK, CHANGED, MISSING hoặc UNKNOWN khi tệp cũ chưa có mã SHA-256 |
+| POST /toi/mat-khau | JSON current, next (12 ký tự trở lên, tối đa 72 byte) | 204. Mọi phiên của tài khoản hết hiệu lực |
 | POST /ho-so | JSON title, location, source, story. Header Idempotency-Key là UUID | 201 với id và code. Gửi lặp cùng nội dung trả 200 và mã ban đầu. Đổi nội dung với cùng khóa trả 409 |
 | GET /ho-so/{id}/tien-do | Mã nội bộ UUID | Hồ sơ, version, events, files. Thân nhân chỉ thấy dữ liệu đã chia sẻ |
 | POST /ho-so/{id}/trang-thai | JSON status, message, version | 204 nếu đúng quyền và phiên bản. Thay đổi đồng thời hoặc sai bước trả 409 |
@@ -16,7 +19,7 @@
 | POST /theo-doi/{id}/{username} | Cán bộ gửi state là GRANTED, DENIED hoặc REVOKED, kèm note là căn cứ | 204. Cập nhật quyền và lưu lịch sử quyết định trong một giao dịch |
 | POST /ho-so/{id}/tep | Multipart trường file | 201 và mã tệp. Máy chủ kiểm tra chữ ký đầu tệp, giới hạn loại và dung lượng, lưu SHA-256. Hồ sơ đã đóng trả 409 |
 | PUT /tep/{id}/chia-se?shared=true | Cán bộ đặt giá trị true hoặc false | 204. Quyền tải yêu cầu cả quyền trên hồ sơ và quyền chia sẻ tệp |
-| GET /tep/{id} | Cookie phiên | Tệp tải xuống, chỉ thị bộ đệm no-store. Hồ sơ không thuộc quyền trả 404 |
+| GET /tep/{id} | Cookie phiên | Tệp tải xuống, chỉ thị bộ đệm no-store. Hồ sơ không thuộc quyền trả 404. Tệp không khớp SHA-256 trả 409 và báo cho người phụ trách |
 
 ## Chuyển trạng thái
 
@@ -43,6 +46,8 @@ Gia đình dùng SEND. Người thực hiện chọn ACCEPT hoặc DECLINE, sau 
 POST B/{referral}/su-kien nhận JSON gồm action, version, reference và note. DECISION và CORRECT cần thêm issuer và issuedOn theo định dạng năm-tháng-ngày. NOTIFY và ACK chỉ cần action và version. Máy chủ lấy văn bản đã được người khác duyệt, bỏ qua nội dung thay thế do trình duyệt gửi ở bước này. Khi thêm mốc thành công trả 204 và tăng phiên bản. Sai quyền, sai bước, lặp căn cứ quyết định hoặc phiên bản cũ bị từ chối.
 
 - SEND → ACCEPT → REMAINS và RELATIVE theo thứ tự bất kỳ → MATCH → CONCLUSION → GRAVE_SAME hoặc GRAVE_FORWARD → VERIFY → DECISION → APPROVE → NOTICE → NOTIFY → ACK.
+- RESULT_SENT ghi việc đã gửi kết quả hài cốt sang đơn vị đối khớp. Mốc này không đổi bước, chỉ kết thúc hạn 3 ngày làm việc.
+- Khi lượt đang có hạn, GET B trả thêm due_at, due_days và due_basis. Hạn bỏ qua cuối tuần và các ngày trong `/quan-tri/ngay-nghi`.
 - RETURN khi gửi nhầm. NEED_INFO và INCONCLUSIVE tạm dừng. RESUME trở lại mốc chuyên môn tương ứng. REVISE yêu cầu rà soát, CORRECT tạo lần duyệt mới.
 - Ghi nhận từng lần gửi và nhận bằng sự kiện độc lập. Xem [giới hạn quy trình và nguồn](chinh-sach.md).
 
@@ -53,6 +58,18 @@ GET và POST `/ho-so/{id}/ai` dành cho cán bộ. POST yêu cầu permitted=tru
 Dịch vụ Python dùng riêng trong mạng Docker.
 
 Hồ sơ đã đóng không nhận thêm nhiệm vụ, tệp hay mốc giám định. Riêng đại diện vẫn xác nhận được thông báo đã gửi.
+
+## Trợ lý tra cứu
+
+Chỉ cán bộ. Xem [thiết kế và giới hạn](tro-ly.md).
+
+| Đường dẫn | Kết quả |
+|---|---|
+| GET /tro-ly | providers, remaining trong 24 giờ, 20 câu hỏi gần nhất của mình |
+| POST /tro-ly | question, caseId nếu có, allowStory, consent=true. Trả 202 và id. 409 khi chưa có khóa, hết lượt hoặc còn câu hỏi đang chạy |
+| GET /tro-ly/{id} | Trạng thái QUEUED, RUNNING, DONE hoặc FAILED, câu trả lời, từng bước, bản nháp, căn cứ. Người khác nhận 404 |
+| POST /tro-ly/de-xuat/{id}/dung | body đã sửa, version của hồ sơ khi là yêu cầu bổ sung. Đi qua cùng quy tắc với thao tác thông thường |
+| POST /tro-ly/de-xuat/{id}/bo | 204 |
 
 ## Phụ trách, ghi chú, đề nghị và hộp việc
 
@@ -72,7 +89,7 @@ Cán bộ xử lý bước đầu tự động nhận phụ trách. Cán bộ kh
 
 ## Quản trị
 
-Chỉ vai trò ADMIN. GET, POST `/quan-tri/tai-khoan`, POST `/quan-tri/tai-khoan/{username}` với active, GET `/quan-tri/nhat-ky`. Không tạo được ADMIN qua API. Khóa tài khoản có hiệu lực ngay với phiên đang mở. ADMIN không đọc được hồ sơ, tệp, kiểm kê, kiện hay trạm đo.
+Chỉ vai trò ADMIN. GET, POST `/quan-tri/tai-khoan`, POST `/quan-tri/tai-khoan/{username}` với active, GET `/quan-tri/nhat-ky`. GET, POST `/quan-tri/ngay-nghi` với day, name, source và DELETE `/quan-tri/ngay-nghi/{day}`. Không tạo được ADMIN qua API. Khóa tài khoản có hiệu lực ngay với phiên đang mở. ADMIN không đọc được hồ sơ, tệp, kiểm kê, kiện hay trạm đo.
 
 ## IoT và kiện bàn giao
 
@@ -85,9 +102,13 @@ Chỉ POST `/iot/readings` nhận bản tin không dùng phiên, với hai heade
 | GET /iot/stations/{station} | Ngưỡng, 24 số đo và 12 cảnh báo gần nhất |
 | PUT /iot/stations/{station}/nguong | humidityMax, temperatureMin, temperatureMax |
 | POST /iot/simulate | scenario là NORMAL, HUMID, HOT, LID_OPEN hoặc WATER. station mặc định lab-01, chỉ nhận trạm mô phỏng |
+| POST /iot/stations/{station}/ra-vao | Trạm kho, gửi purpose. Mở một lượt ra vào |
+| POST /iot/stations/{station}/ra-vao/ket-thuc | Kết thúc lượt của mình |
 | POST /iot/stations/{station}/alerts/{id}/ack | 204, hoặc 409 khi cảnh báo đã đổi |
-| GET, POST /kien | Danh sách, có thể lọc bằng referral. Lập kiện với referralId, station, sealCode, itemCount |
+| GET, POST /kien | Danh sách, có thể lọc bằng referral. Lập kiện với referralId, station, sealCode, itemCount, content là REMAINS hoặc RELATIVE. RELATIVE bắt buộc có collectedAt |
 | GET /kien/{id} | Chi tiết, lịch sử, tóm tắt số đo từ lúc rời đi đến lúc nhận |
 | POST /kien/{id}/buoc | action là DEPART, RECEIVE, RELEASE hoặc CANCEL, kèm version và note. RECEIVE cần sealCode và itemCount |
+
+Kiện RELATIVE trả thêm store_before, bằng giờ thu cộng 72 giờ. Nhận sau mốc này thì kiện vào cách ly.
 
 Khi kiện đang đi, người không phải người gửi không thấy niêm phong và số lượng. ACCEPT của lượt giám định trả 409 khi kiện chưa nhận hoặc đang cách ly.
