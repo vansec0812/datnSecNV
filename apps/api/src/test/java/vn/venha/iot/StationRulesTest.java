@@ -11,7 +11,7 @@ import vn.venha.iot.StationRules.Point;
 class StationRulesTest {
   private final Instant now = Instant.parse("2026-12-14T01:00:00Z");
 
-  private final StationRules.Limits box = new StationRules.Limits(65, 2, 25, true);
+  private final StationRules.Limits box = new StationRules.Limits(65, 2, 25, true, false);
 
   private Set<String> check(List<Point> points) {
     return StationRules.evaluate(points, box, now);
@@ -24,8 +24,24 @@ class StationRulesTest {
     hot.add(new Point(now.minusSeconds(300), 71, 27, 13, false, false));
     hot.add(new Point(now.minusSeconds(600), 70, 26, 14, false, false));
     assertEquals(Set.of("HUMID", "TEMPERATURE", "LID_OPEN", "WATER", "BATTERY"), check(hot));
-    var store = new StationRules.Limits(65, 10, 30, false);
+    var store = new StationRules.Limits(65, 10, 30, false, false);
     assertFalse(StationRules.evaluate(hot, store, now).contains("LID_OPEN"));
+  }
+
+  @Test
+  void storeDoorNeedsARegisteredVisit() {
+    var open = List.of(new Point(now, 50, -50, 90, true, false));
+    var cold = new StationRules.Limits(95, -80, -20, false, false);
+    assertEquals(Set.of("DOOR"), StationRules.evaluate(open, cold, now));
+    var visited = new StationRules.Limits(95, -80, -20, false, true);
+    assertEquals(Set.of(), StationRules.evaluate(open, visited, now));
+  }
+
+  @Test
+  void relativeSampleMustBeStoredWithin72Hours() {
+    assertFalse(ShipmentApi.expired(now, now.plusSeconds(72 * 3600)));
+    assertTrue(ShipmentApi.expired(now, now.plusSeconds(72 * 3600 + 1)));
+    assertFalse(ShipmentApi.expired(null, now));
   }
 
   private Point reading(int minutes, double h) {
@@ -55,11 +71,11 @@ class StationRulesTest {
   @Test
   void separateKeysAndFailClosedWithoutConfiguration() {
     String key = "x".repeat(32);
-    var keys = new StationKeys(key, "", "");
+    var keys = new StationKeys(key, "", "", "");
     assertTrue(keys.accepts("lab-01", key));
     assertFalse(keys.accepts("archive-01", key));
     assertFalse(keys.accepts("archive-01", ""));
-    assertFalse(new StationKeys(key, key, "").accepts("archive-01", key));
+    assertFalse(new StationKeys(key, key, "", "").accepts("archive-01", key));
     assertFalse(keys.accepts(null, null));
   }
 }

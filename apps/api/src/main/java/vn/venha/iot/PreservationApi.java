@@ -33,7 +33,8 @@ public class PreservationApi {
       double threshold,
       Map<String, Object> station,
       List<Point> readings,
-      List<Map<String, Object>> alerts) {}
+      List<Map<String, Object>> alerts,
+      List<Map<String, Object>> visits) {}
 
   @PostMapping("/readings")
   public ResponseEntity<Void> receive(
@@ -63,19 +64,28 @@ public class PreservationApi {
   public void simulate(@Valid @RequestBody Simulation input, Authentication a) {
     require(role(a, "OFFICER"));
     String station = input.station() == null ? "lab-01" : input.station();
-    require(
-        keys.enabled(station)
-            && db.sql(
-                    "select exists(select 1 from preservation_station where code=? and simulated)")
-                .param(station)
-                .query(Boolean.class)
-                .single());
+    require(keys.enabled(station));
+    // Số đo giả lập dựa trên ngưỡng của chính trạm, để dùng được cho cả kho, hộp và tủ lạnh.
+    double[] limit =
+        db.sql(
+                "select humidity_max,temperature_min,temperature_max from preservation_station where code=? and simulated")
+            .param(station)
+            .query((rs, n) -> new double[] {rs.getDouble(1), rs.getDouble(2), rs.getDouble(3)})
+            .optional()
+            .orElseThrow(
+                () ->
+                    new org.springframework.web.server.ResponseStatusException(
+                        HttpStatus.FORBIDDEN));
     var kind = input.scenario();
-    double[] humidity =
-        kind == Scenario.HUMID ? new double[] {68, 71, 75} : new double[] {52, 52, 52};
-    double[] heat = kind == Scenario.HOT ? new double[] {33, 34, 35} : new double[] {23, 23, 23};
+    double middle = (limit[1] + limit[2]) / 2, normal = Math.min(52, limit[0]);
+    double[] humidity = {normal, normal, normal}, heat = {middle, middle, middle};
+    if (kind == Scenario.HUMID)
+      humidity =
+          new double[] {
+            Math.min(100, limit[0] + 3), Math.min(100, limit[0] + 6), Math.min(100, limit[0] + 10)
+          };
+    if (kind == Scenario.HOT) heat = new double[] {limit[2] + 3, limit[2] + 4, limit[2] + 5};
     int count = kind == Scenario.HUMID || kind == Scenario.HOT ? 3 : 1;
-    if (kind == Scenario.HUMID && station.startsWith("box")) humidity = new double[] {74, 78, 81};
     var now = Instant.now();
     for (int i = 0; i < count; i++)
       stations.record(
@@ -99,7 +109,7 @@ public class PreservationApi {
                 select s.code,s.name,s.kind,s.simulated,s.link_state,
                   (select max(measured_at) from preservation_reading r where r.station=s.code) as last_reading,
                   (select count(*) from preservation_alert p where p.station=s.code and p.closed_at is null) as open_alerts
-                from preservation_station s order by s.simulated desc,s.code desc
+                from preservation_station s order by s.simulated desc,s.kind,s.code
                 """)
             .query()
             .listOfRows();
@@ -134,13 +144,18 @@ public class PreservationApi {
                 "select id,kind,opened_at,closed_at,acknowledged_by,acknowledged_at from preservation_alert where station=? order by opened_at desc limit 12")
             .param(station)
             .query()
+            .listOfRows(),
+        db.sql(
+                "select v.id,v.actor,a.display_name as name,v.purpose,v.started_at,v.ended_at,v.actor=? as mine from store_visit v join account a on a.username=v.actor where v.station=? order by v.started_at desc limit 12")
+            .params(a.getName(), station)
+            .query()
             .listOfRows());
   }
 
   public record LimitsInput(
       @NotNull @DecimalMin("30") @DecimalMax("95") Double humidityMax,
-      @NotNull @DecimalMin("-40") @DecimalMax("60") Double temperatureMin,
-      @NotNull @DecimalMin("-40") @DecimalMax("60") Double temperatureMax) {}
+      @NotNull @DecimalMin("-85") @DecimalMax("60") Double temperatureMin,
+      @NotNull @DecimalMin("-85") @DecimalMax("60") Double temperatureMax) {}
 
   @PutMapping("/stations/{station}/nguong")
   @Transactional

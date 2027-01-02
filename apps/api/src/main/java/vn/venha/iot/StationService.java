@@ -29,7 +29,8 @@ public class StationService {
           "TEMPERATURE", "nhiệt độ ngoài ngưỡng",
           "LID_OPEN", "nắp hộp đang mở",
           "WATER", "phát hiện nước",
-          "BATTERY", "pin yếu");
+          "BATTERY", "pin yếu",
+          "DOOR", "cửa kho mở khi chưa đăng ký vào");
 
   private final JdbcClient db;
   private final StationKeys keys;
@@ -45,22 +46,29 @@ public class StationService {
       @NotNull UUID sampleId,
       @NotNull Instant measuredAt,
       @NotNull @DecimalMin("0") @DecimalMax("100") Double humidity,
-      @NotNull @DecimalMin("-40") @DecimalMax("125") Double temperature,
+      @NotNull @DecimalMin("-90") @DecimalMax("125") Double temperature,
       @Min(0) @Max(100) Integer battery,
       Boolean lidOpen,
       Boolean water) {}
 
-  private Limits lock(String station) {
+  /** Khóa dòng trạm. Sau khi ra, người vào kho có hai phút để đóng cửa. */
+  private Limits lock(String station, Instant at) {
     return db.sql(
-            "select humidity_max,temperature_min,temperature_max,kind from preservation_station where code=? for update")
-        .param(station)
+            """
+            select humidity_max,temperature_min,temperature_max,kind,
+              exists(select 1 from store_visit v where v.station=code and v.started_at<=?
+                and coalesce(v.ended_at,'infinity')>=?) as visited
+            from preservation_station where code=? for update
+            """)
+        .params(Timestamp.from(at), Timestamp.from(at.minusSeconds(120)), station)
         .query(
             (rs, n) ->
                 new Limits(
                     rs.getDouble(1),
                     rs.getDouble(2),
                     rs.getDouble(3),
-                    "TRANSPORT".equals(rs.getString(4))))
+                    "TRANSPORT".equals(rs.getString(4)),
+                    rs.getBoolean(5)))
         .optional()
         .orElseThrow(vn.venha.cases.CaseRules::missing);
   }
@@ -86,8 +94,8 @@ public class StationService {
   /** Trả true khi có số đo mới, false khi thiết bị gửi lại đúng mẫu đã nhận. */
   @Transactional
   public boolean record(String station, Reading r) {
-    Limits limits = lock(station);
     Instant now = Instant.now(), time = r.measuredAt().truncatedTo(ChronoUnit.MILLIS);
+    Limits limits = lock(station, time.isAfter(now) ? now : time);
     var point = new Point(time, r.humidity(), r.temperature(), r.battery(), r.lidOpen(), r.water());
     var duplicate =
         db.sql("select * from preservation_reading where station=? and sample_id=?")
@@ -188,7 +196,7 @@ public class StationService {
             .query(String.class)
             .list()) {
       Instant now = Instant.now();
-      if (keys.enabled(station)) updateAlerts(station, lock(station), now, now);
+      if (keys.enabled(station)) updateAlerts(station, lock(station, now), now, now);
     }
   }
 }

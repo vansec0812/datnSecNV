@@ -14,10 +14,12 @@ public class StationKeys {
   public StationKeys(
       @Value("${IOT_LAB_KEY:}") String lab,
       @Value("${IOT_DEVICE_KEY:}") String device,
-      @Value("${IOT_BOX_KEY:}") String box) {
+      @Value("${IOT_BOX_KEY:}") String box,
+      @Value("${IOT_COLD_KEY:}") String cold) {
     add("lab-01", lab);
     add("archive-01", device);
     add("box-01", box);
+    add("tu-01", cold);
   }
 
   private void add(String station, String key) {

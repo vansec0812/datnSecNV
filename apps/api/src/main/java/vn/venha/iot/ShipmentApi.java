@@ -4,10 +4,13 @@ import static vn.venha.cases.CaseRules.*;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +36,29 @@ public class ShipmentApi {
       @NotNull UUID referralId,
       @NotBlank String station,
       @NotBlank @Size(max = 60) String sealCode,
-      @NotNull @Min(1) @Max(200) Integer itemCount) {}
+      @NotNull @Min(1) @Max(200) Integer itemCount,
+      @Pattern(regexp = "REMAINS|RELATIVE") String content,
+      Instant collectedAt) {
+    boolean relative() {
+      return "RELATIVE".equals(content);
+    }
+  }
+
+  /** Thông tư 205/2026/TT-BQP, Điều 15: từ lúc thu đến lúc bảo quản dài hạn không quá 72 giờ. */
+  static final Duration RELATIVE_LIMIT = Duration.ofHours(72);
+
+  static boolean expired(Instant collected, Instant now) {
+    return collected != null && now.isAfter(collected.plus(RELATIVE_LIMIT));
+  }
+
+  private static Instant collected(Map<String, Object> row) {
+    return row.get("collected_at") instanceof Timestamp t ? t.toInstant() : null;
+  }
+
+  private static void withLimit(Map<String, Object> row) {
+    Instant at = collected(row);
+    if (at != null) row.put("store_before", at.plus(RELATIVE_LIMIT));
+  }
 
   public record Step(
       @NotNull @Pattern(regexp = "DEPART|RECEIVE|RELEASE|CANCEL") String action,
@@ -49,14 +74,17 @@ public class ShipmentApi {
         db.sql(
                 """
             select h.id,h.code,h.station,h.state,h.version,h.sender,h.receiver,h.item_count,h.created_at,h.departed_at,
-              h.received_at,r.case_id,c.code as case_code,r.destination
+              h.received_at,h.content,h.collected_at,r.case_id,c.code as case_code,r.destination
             from shipment h join dna_referral r on r.id=h.referral_id join case_file c on c.id=r.case_id
             where cast(? as uuid) is null or h.referral_id=? order by h.created_at desc limit 100
             """)
             .params(Arrays.asList(referral, referral))
             .query()
             .listOfRows();
-    for (var row : rows) concealed(row, a);
+    for (var row : rows) {
+      concealed(row, a);
+      withLimit(row);
+    }
     return rows;
   }
 
@@ -86,18 +114,27 @@ public class ShipmentApi {
         .query(Boolean.class)
         .single())
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cần chọn hộp vận chuyển.");
+    if (input.relative() == (input.collectedAt() == null))
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Mẫu thân nhân cần thời điểm thu mẫu, mẫu hài cốt thì không.");
+    if (input.relative() && input.collectedAt().isAfter(Instant.now()))
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Thời điểm thu mẫu không thể ở tương lai.");
     UUID id = UUID.randomUUID();
     String code = "K-" + id.toString().substring(0, 8).toUpperCase(Locale.ROOT);
     if (db.sql(
-                "insert into shipment(id,code,referral_id,station,seal_code,item_count,state,sender) values(?,?,?,?,?,?,'PREPARED',?) on conflict do nothing")
+                "insert into shipment(id,code,referral_id,station,seal_code,item_count,state,sender,content,collected_at) values(?,?,?,?,?,?,'PREPARED',?,?,?) on conflict do nothing")
             .params(
-                id,
-                code,
-                input.referralId(),
-                input.station(),
-                input.sealCode().strip(),
-                input.itemCount(),
-                a.getName())
+                Arrays.asList(
+                    id,
+                    code,
+                    input.referralId(),
+                    input.station(),
+                    input.sealCode().strip(),
+                    input.itemCount(),
+                    a.getName(),
+                    input.relative() ? "RELATIVE" : "REMAINS",
+                    input.relative() ? Timestamp.from(input.collectedAt()) : null))
             .update()
         == 0) conflict("Hộp hoặc lượt chuyển này đang có kiện chưa kết thúc.");
     event(id, "CREATE", "Lập kiện " + code, a);
@@ -120,6 +157,7 @@ public class ShipmentApi {
     require(role(a, "OFFICER"));
     var row = new LinkedHashMap<>(find(id, false));
     concealed(row, a);
+    withLimit(row);
     row.put(
         "events",
         db.sql(
@@ -200,6 +238,7 @@ public class ShipmentApi {
           faults.add("có cảnh báo điều kiện trên đường");
         if (((Number) journey.get("samples")).longValue() == 0)
           faults.add("không có số đo trên đường");
+        if (expired(collected(row), Instant.now())) faults.add("quá 72 giờ từ lúc thu mẫu");
         boolean fine = faults.isEmpty();
         db.sql(
                 "update shipment set state=?,receiver=?,received_at=now(),version=version+1 where id=?")
@@ -229,6 +268,31 @@ public class ShipmentApi {
       }
     }
     event(id, input.action(), note, a);
+  }
+
+  /** Nhắc khi mẫu thân nhân còn dưới 12 giờ và khi đã quá 72 giờ mà chưa được nhận. */
+  @Scheduled(initialDelay = 25000, fixedDelay = 300000)
+  @Transactional
+  public void remind() {
+    Instant now = Instant.now();
+    for (var row :
+        db.sql(
+                "select id,code,sender,collected_at from shipment where content='RELATIVE' and state in ('PREPARED','IN_TRANSIT')")
+            .query()
+            .listOfRows()) {
+      Instant at = collected(row);
+      boolean late = expired(at, now);
+      if (!late && !expired(at, now.plus(Duration.ofHours(12)))) continue;
+      if (!desk.once("kien:" + row.get("id") + (late ? ":late" : ":soon"))) continue;
+      desk.notifyOfficers(
+          null,
+          "Kiện "
+              + row.get("code")
+              + (late
+                  ? " đã quá 72 giờ từ lúc thu mẫu"
+                  : " còn dưới 12 giờ để đưa vào nơi bảo quản"),
+          "/bao-quan?kien=" + row.get("id"));
+    }
   }
 
   private boolean openAlerts(String station) {

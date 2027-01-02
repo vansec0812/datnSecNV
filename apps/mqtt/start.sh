@@ -10,6 +10,7 @@ add() {
 add api "${MQTT_API_PASSWORD:-}"
 add lab-01 "${IOT_LAB_KEY:-}"
 add box-01 "${IOT_BOX_KEY:-}"
+add tu-01 "${IOT_COLD_KEY:-}"
 add archive-01 "${IOT_DEVICE_KEY:-}"
 cp /mosquitto/config/acl /mosquitto/run/acl
 chown -R mosquitto:mosquitto /mosquitto/run /mosquitto/data

@@ -20,6 +20,7 @@ const client = mqtt.connect(MQTT_URL, {
   queueQoSZero: false,
   will: { topic: `${base}/trang-thai`, payload: "OFFLINE", qos: 1, retain: true },
 });
+const baseTemperature = Number(process.env.BASE_TEMPERATURE || 21), hotTemperature = Number(process.env.HOT_TEMPERATURE || 34);
 let n = 0;
 function measure() {
   const wave = Math.sin(n++ / 6);
@@ -28,7 +29,7 @@ function measure() {
     sampleId: randomUUID(),
     measuredAt: new Date().toISOString(),
     humidity: Number(((humid ? 78 : 52) + wave * 3).toFixed(1)),
-    temperature: Number(((hot ? 34 : 21) + wave).toFixed(1)),
+    temperature: Number(((hot ? hotTemperature : baseTemperature) + wave).toFixed(1)),
     battery: Math.max(5, 98 - Math.floor(n / 30)),
     lidOpen: false,
     water: false,

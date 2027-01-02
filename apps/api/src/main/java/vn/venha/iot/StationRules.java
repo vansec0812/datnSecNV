@@ -11,7 +11,13 @@ final class StationRules {
   static final Duration TIMEOUT = Duration.ofMinutes(15);
   static final Duration MAX_GAP = Duration.ofMinutes(6);
 
-  record Limits(double humidityMax, double temperatureMin, double temperatureMax, boolean box) {}
+  /** visited: đúng lúc đo có người đã đăng ký vào kho. Chỉ có nghĩa với trạm kho. */
+  record Limits(
+      double humidityMax,
+      double temperatureMin,
+      double temperatureMax,
+      boolean box,
+      boolean visited) {}
 
   record Point(
       Instant measuredAt,
@@ -42,7 +48,7 @@ final class StationRules {
     return true;
   }
 
-  /** Khí hậu cần ba lần đo liên tiếp. Mở nắp, có nước và pin yếu báo ngay lần đầu. */
+  /** Khí hậu cần ba lần đo liên tiếp. Mở nắp, mở cửa, có nước và pin yếu báo ngay lần đầu. */
   static Set<String> evaluate(List<Point> recent, Limits limits, Instant now) {
     if (recent.isEmpty()) return Set.of();
     if (offline(recent, now)) return Set.of("OFFLINE");
@@ -54,7 +60,10 @@ final class StationRules {
             p.temperature() > limits.temperatureMax() || p.temperature() < limits.temperatureMin()))
       kinds.add("TEMPERATURE");
     Point last = recent.getFirst();
-    if (limits.box() && Boolean.TRUE.equals(last.lidOpen())) kinds.add("LID_OPEN");
+    if (Boolean.TRUE.equals(last.lidOpen())) {
+      if (limits.box()) kinds.add("LID_OPEN");
+      else if (!limits.visited()) kinds.add("DOOR");
+    }
     if (Boolean.TRUE.equals(last.water())) kinds.add("WATER");
     if (last.battery() != null && last.battery() < LOW_BATTERY) kinds.add("BATTERY");
     return kinds;
