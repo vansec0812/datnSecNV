@@ -4,6 +4,7 @@ import static vn.venha.cases.CaseRules.*;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.time.LocalDate;
 import java.util.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -53,6 +54,7 @@ public class AdminApi {
   @ResponseStatus(HttpStatus.CREATED)
   void create(@Valid @RequestBody NewAccount input, Authentication a) {
     require(role(a, "ADMIN"));
+    vn.venha.auth.SecurityConfig.checkPassword(input.password());
     int added =
         db.sql(
                 "insert into account(username,display_name,role,password_hash) values(?,?,?,?) on conflict do nothing")
@@ -78,6 +80,48 @@ public class AdminApi {
         == 0) throw missing();
     db.sql("insert into access_log(actor,action,object_type,object_id) values(?,?,'ACCOUNT',?)")
         .params(a.getName(), input.active() ? "ACCOUNT_UNLOCK" : "ACCOUNT_LOCK", username)
+        .update();
+  }
+
+  public record Holiday(
+      @NotNull LocalDate day,
+      @NotBlank @Size(max = 140) String name,
+      @NotBlank @Size(max = 300) String source) {}
+
+  /** Ngày nghỉ dùng khi tính hạn theo ngày làm việc. */
+  @GetMapping("/ngay-nghi")
+  List<Map<String, Object>> holidays(Authentication a) {
+    require(role(a, "ADMIN"));
+    return db.sql("select day::text as day,name,source from holiday order by day")
+        .query()
+        .listOfRows();
+  }
+
+  @PostMapping("/ngay-nghi")
+  @Transactional
+  @ResponseStatus(HttpStatus.CREATED)
+  void addHoliday(@Valid @RequestBody Holiday input, Authentication a) {
+    require(role(a, "ADMIN"));
+    if (db.sql(
+                "insert into holiday(day,name,source,created_by) values(?,?,?,?) on conflict do nothing")
+            .params(input.day(), input.name().strip(), input.source().strip(), a.getName())
+            .update()
+        == 0) conflict("Ngày này đã có trong lịch nghỉ.");
+    logHoliday(a, "HOLIDAY_ADD", input.day());
+  }
+
+  @DeleteMapping("/ngay-nghi/{day}")
+  @Transactional
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  void removeHoliday(@PathVariable LocalDate day, Authentication a) {
+    require(role(a, "ADMIN"));
+    if (db.sql("delete from holiday where day=?").param(day).update() == 0) throw missing();
+    logHoliday(a, "HOLIDAY_REMOVE", day);
+  }
+
+  private void logHoliday(Authentication a, String action, LocalDate day) {
+    db.sql("insert into access_log(actor,action,object_type,object_id) values(?,?,'HOLIDAY',?)")
+        .params(a.getName(), action, day.toString())
         .update();
   }
 

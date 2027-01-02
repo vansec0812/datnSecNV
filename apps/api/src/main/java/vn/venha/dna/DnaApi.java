@@ -20,11 +20,13 @@ public class DnaApi {
   private final JdbcClient db;
   private final CaseRules cases;
   private final Desk desk;
+  private final DeadlineDesk deadlines;
 
-  public DnaApi(JdbcClient db, CaseRules cases, Desk desk) {
+  public DnaApi(JdbcClient db, CaseRules cases, Desk desk, DeadlineDesk deadlines) {
     this.db = db;
     this.cases = cases;
     this.desk = desk;
+    this.deadlines = deadlines;
   }
 
   public record Draft(@NotBlank @Size(max = 180) String destination, @NotBlank String recipient) {}
@@ -81,13 +83,20 @@ public class DnaApi {
     if (officer) {
       var rows =
           db.sql(
-                  "select r.*,(select max(occurred_at) from dna_event e where e.referral_id=r.id and e.state=r.state) as entered_at from dna_referral r where case_id=? order by created_at desc")
+                  "select r.*,"
+                      + DeadlineDesk.TIMES
+                      + " from dna_referral r where case_id=? order by created_at desc")
               .param(caseId)
               .query()
               .listOfRows();
-      for (var row : rows)
-        if (row.get("entered_at") instanceof java.sql.Timestamp t)
-          row.put("due_at", Deadlines.of((String) row.get("state"), t.toInstant()));
+      var holidays = deadlines.holidays();
+      for (var row : rows) {
+        var due = deadlines.due(row, holidays);
+        if (due == null) continue;
+        row.put("due_at", due.at());
+        row.put("due_days", due.days());
+        row.put("due_basis", due.basis());
+      }
       return rows;
     }
     return db.sql(
@@ -218,6 +227,14 @@ public class DnaApi {
         String field = action.equals("REMAINS") ? "remains_ref" : "relative_ref";
         if (state.equals("PROCESSING") && row.get(field) == null) {
           db.sql("update dna_referral set " + field + "=? where id=?").params(ref, id).update();
+          next = state;
+        }
+      }
+      case "RESULT_SENT" -> {
+        if (state.equals("PROCESSING")
+            && row.get("remains_ref") != null
+            && row.get("result_sent_at") == null) {
+          db.sql("update dna_referral set result_sent_at=now() where id=?").param(id).update();
           next = state;
         }
       }

@@ -29,6 +29,24 @@ public class Desk {
     for (String name : names) notify(name, title, link);
   }
 
+  /** Báo người phụ trách. Chưa có hoặc đã khóa thì báo mọi cán bộ để việc không bị bỏ sót. */
+  public void notifyAssigned(String assigned, String title, String link) {
+    boolean active =
+        assigned != null
+            && db.sql("select exists(select 1 from account where username=? and active)")
+                .param(assigned)
+                .query(Boolean.class)
+                .single();
+    if (active) notify(assigned, title, link);
+    else notifyOfficers(null, title, link);
+  }
+
+  /** Trả true đúng một lần cho mỗi khóa, để lời nhắc định kỳ không lặp. */
+  public boolean once(String key) {
+    return db.sql("insert into reminder(key) values(?) on conflict do nothing").param(key).update()
+        == 1;
+  }
+
   /** Lượt mở lặp trong mười phút chỉ ghi một lần để nhật ký còn đọc được. */
   public void log(String actor, String action, String type, Object id) {
     db.sql(
